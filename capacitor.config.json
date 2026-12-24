@@ -1,0 +1,9 @@
+{
+  "appId": "com.peynir.yolu",
+  "appName": "Peynir Yolu",
+  "webDir": "www",
+  "backgroundColor": "#46291a",
+  "android": {
+    "backgroundColor": "#46291a"
+  }
+}
