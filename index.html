@@ -1469,6 +1469,17 @@
           }
         }
 
+        let savedPoison = [];
+        try {
+          savedPoison = JSON.parse(localStorage.getItem('peynirYolu.editorPoison.' + currentLevel) || '[]');
+        } catch (e) { savedPoison = []; }
+        if (Array.isArray(savedPoison)) {
+          for (const p of savedPoison) {
+            if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && !waterBlocked(p.x, p.y)) {
+              particles.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, poison: true });
+            }
+          }
+        }
         renderTerrainFull(lvl);
         updateHUD();
       }
@@ -2795,6 +2806,7 @@
           localStorage.setItem('peynirYolu.editor.' + currentLevel, JSON.stringify(editorObjects));
           localStorage.setItem('peynirYolu.editorGrid.' + currentLevel, JSON.stringify(Array.from(grid)));
           localStorage.setItem('peynirYolu.editorLevel.' + currentLevel, JSON.stringify(LEVELS[currentLevel]));
+          localStorage.setItem('peynirYolu.editorPoison.' + currentLevel, JSON.stringify(particles.filter(p => p.poison).map(p => ({ x: p.x, y: p.y }))));
           if (currentLevel >= 3) localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(LEVELS.slice(3)));
           editorNote.textContent = 'Bölüm, arazi ve nesneler bu cihazda kaydedildi.';
           return true;
@@ -2891,7 +2903,10 @@
         if (!entity) { editorNote.textContent = 'Silinecek nesne bulunamadı.'; return; }
         const lvl = LEVELS[currentLevel];
         if (entity.kind === 'object') editorObjects = editorObjects.filter(o => o !== entity.value);
-        else if (entity.kind === 'inlet') lvl.inlets.splice(entity.index, 1);
+        else if (entity.kind === 'inlet') {
+          lvl.inlets.splice(entity.index, 1);
+          inletSpawned = lvl.inlets.map(() => 0);
+        }
         else if (entity.kind === 'cheese') {
           lvl.cheeses.splice(entity.index, 1);
           cheeses.splice(entity.index, 1);
@@ -2918,6 +2933,8 @@
           } else if (selectedObject === 'source') {
             const lvl = LEVELS[currentLevel];
             lvl.inlets.push({ x: p.x, y: p.y, prefill: 0, maxCount: 210 });
+            inletSpawned = lvl.inlets.map(() => 0);
+            spawnAccum = 0;
             setGridRect(p.x - 14, Math.max(0, p.y - 4), 28, 28, EMPTY);
             renderTerrainFull(lvl);
             editorNote.textContent = 'Su kaynağı eklendi. Test modunda su akmaya başlayacak.';
@@ -3034,6 +3051,8 @@
         grid.fill(DIRT);
         editorObjects = [];
         particles = [];
+        inletSpawned = [];
+        spawnAccum = 0;
         lvl.inlets = [];
         lvl.drain = { x: -100, y: -100, w: 72, h: 30 };
         lvl.mousePos = { x: -100, y: -100 };
@@ -3041,6 +3060,7 @@
         lvl.rocks = [];
         lvl.preCarve = [];
         cheeses = [];
+        localStorage.removeItem('peynirYolu.editorPoison.' + currentLevel);
         renderTerrainFull(lvl);
         updateHUD();
         editorNote.textContent = 'Harita sıfırlandı: tamamen toprak ve boş.';
@@ -3098,6 +3118,10 @@
 
       document.getElementById('editorStartBtn').addEventListener('click', () => {
         startOverlay.classList.add('hidden');
+        if (currentLevel < 3) {
+          createNewLevel();
+          return;
+        }
         editorMode = true;
         editorTestMode = false;
         editorPanel.classList.add('visible');
