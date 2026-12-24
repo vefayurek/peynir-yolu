@@ -432,6 +432,8 @@
           <button type="button" data-object="poison">Zehirli su</button>
           <button type="button" data-object="sensor">Su sensörü</button>
           <button type="button" data-object="wall">Hareketli duvar</button>
+          <button type="button" data-object="pipeInlet">Boru girişi</button>
+          <button type="button" data-object="pipeOutlet">Boru çıkışı</button>
           <button type="button" id="editorSaveBtn">Kaydet</button>
           <button type="button" id="editorClearBtn">Temizle</button>
           <button type="button" id="editorTestBtn">Test et</button>
@@ -1630,12 +1632,21 @@
           const p = particles[i];
           for (const obj of editorObjects) {
             if (obj.type === 'poison' && Math.hypot(p.x - obj.x, p.y - obj.y) < 19) p.poison = true;
+            if (obj.type === 'pipeInlet' && !p.pipeCooldown && Math.hypot(p.x - obj.x, p.y - obj.y) < 12) {
+              const outlet = editorObjects.find(v => v.type === 'pipeOutlet' && v.linkId === obj.id);
+              if (outlet) {
+                p.x = outlet.x; p.y = outlet.y + 10; p.px = p.x; p.py = p.y;
+                p.vx = 0; p.vy = 35; p.pipeCooldown = 0.35;
+              }
+            }
           }
+          if (p.pipeCooldown > 0) p.pipeCooldown = Math.max(0, p.pipeCooldown - dt);
           if (p.poison) {
             for (const other of particles) {
               if (!other.poison && Math.hypot(p.x - other.x, p.y - other.y) < 8) other.poison = true;
             }
           }
+          let absorbedByObject = false;
           for (let j = editorObjects.length - 1; j >= 0; j--) {
             const obj = editorObjects[j];
             if (obj.type !== 'sponge') continue;
@@ -1651,10 +1662,11 @@
                 obj.h = 14 + growth * 38;
               }
               particles.splice(i, 1);
+              absorbedByObject = true;
               break;
             }
           }
-          if (i >= particles.length) continue;
+          if (absorbedByObject) continue;
         }
 
         // Peynir toplama ve gider emişi
@@ -2346,6 +2358,12 @@
             const g = ctx.createRadialGradient(obj.x, obj.y, 2, obj.x, obj.y, 21);
             g.addColorStop(0, 'rgba(190,255,70,.9)'); g.addColorStop(1, 'rgba(70,145,20,.18)');
             ctx.fillStyle = g; ctx.beginPath(); ctx.arc(obj.x, obj.y, 21, 0, Math.PI * 2); ctx.fill();
+          } else if (obj.type === 'pipeInlet' || obj.type === 'pipeOutlet') {
+            ctx.fillStyle = obj.type === 'pipeInlet' ? '#9ce9ff' : '#398ec7';
+            ctx.strokeStyle = '#173d58'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(obj.x, obj.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#102b3c'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(obj.type === 'pipeInlet' ? 'G' : 'Ç', obj.x, obj.y + 3);
           } else if (obj.type === 'sensor') {
             ctx.fillStyle = '#f4c542'; ctx.strokeStyle = '#50340d'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(obj.x, obj.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -2362,6 +2380,17 @@
         }
       }
 
+      function drawPoisonWater() {
+        for (const p of particles) {
+          if (!p.poison) continue;
+          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 7);
+          g.addColorStop(0, 'rgba(220,255,95,0.85)');
+          g.addColorStop(1, 'rgba(92,155,22,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
       function render() {
         ctx.clearRect(0, 0, W, H);
         ctx.drawImage(bgCanvas, 0, 0);
@@ -2373,6 +2402,7 @@
 
         // Su: damla alanını topla, eşikle ve tek bir su kütlesi olarak çiz
         drawWater();
+        drawPoisonWater();
 
         // Kazılabilir toprak ve kayalar (suyun taşan kenarlarını temizce keser)
         flushTerrain();
@@ -2480,6 +2510,13 @@
             editorObjects.push({ id: nextEditorObjectId++, type: 'sponge', x: p.x, y: p.y, w: 20, h: 14, absorbed: 0, capacity: 95 });
           } else if (selectedObject === 'poison') {
             editorObjects.push({ id: nextEditorObjectId++, type: 'poison', x: p.x, y: p.y });
+          } else if (selectedObject === 'pipeInlet') {
+            editorObjects.push({ id: nextEditorObjectId++, type: 'pipeInlet', x: p.x, y: p.y });
+          } else if (selectedObject === 'pipeOutlet') {
+            const obj = { id: nextEditorObjectId++, type: 'pipeOutlet', x: p.x, y: p.y };
+            const input = [...editorObjects].reverse().find(o => o.type === 'pipeInlet' && !editorObjects.some(v => v.type === 'pipeOutlet' && v.linkId === o.id));
+            if (input) obj.linkId = input.id;
+            editorObjects.push(obj);
           }
           return;
         }
