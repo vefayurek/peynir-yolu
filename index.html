@@ -214,7 +214,7 @@
       flex-shrink: 0;
     }
 
-    .lvl-btns { display: flex; gap: 6px; }
+    .lvl-btns { display: flex; gap: 6px; flex-wrap: wrap; max-width: 52%; max-height: 44px; overflow-y: auto; }
 
     .lvl-btn {
       background: linear-gradient(#97683f, #66412a);
@@ -416,6 +416,7 @@
           </div>
         </div>
         <div class="hud-actions">
+          <button class="icon-btn" id="menuBtn" type="button" title="Ana Menü">Menü</button>
           <button class="icon-btn" id="resetBtn" type="button" title="Yeniden Başlat">↻ Sıfırla</button>
           <button class="icon-btn" id="muteBtn" type="button" title="Ses">Ses: Açık</button>
         </div>
@@ -431,12 +432,14 @@
           <button type="button" data-object="sponge">Sünger</button>
           <button type="button" data-object="poison">Zehirli su</button>
           <button type="button" data-object="sensor">Su sensörü</button>
-          <button type="button" data-object="wall">Hareketli duvar</button>
+          <button type="button" data-object="wall">Sensörlü kapı</button>
+          <button type="button" data-object="movingWall">Otomatik hareketli duvar</button>
           <button type="button" data-object="pipeInlet">Boru girişi</button>
           <button type="button" data-object="pipeOutlet">Boru çıkışı</button>
           <button type="button" id="editorSaveBtn">Kaydet</button>
           <button type="button" id="editorClearBtn">Temizle</button>
           <button type="button" id="editorTestBtn">Test et</button>
+          <button type="button" id="editorNewLevelBtn">+ Yeni Bölüm</button>
           <div class="editor-note" id="editorNote">Nesne seçip oyun alanına dokunarak yerleştir. Sensör ve duvarı sırayla yerleştir; otomatik eşleşir.</div>
         </div>
 
@@ -449,7 +452,10 @@
               Parmağınla veya fareyle toprağı kaz, suyu aşağıdaki ızgaralı gidere akıt.
               Yoldaki 3 peyniri de suyla ıslatıp toplamayı unutma!
             </p>
-            <button class="primary-btn" id="playBtn" type="button" style="width:100%;">Oyuna Başla</button>
+            <div class="btn-row">
+              <button class="primary-btn" id="playBtn" type="button">Oyuna Başla</button>
+              <button class="secondary-btn" id="editorStartBtn" type="button">Bölüm Düzenle</button>
+            </div>
           </div>
         </div>
 
@@ -473,11 +479,7 @@
       </div>
 
       <div class="footer">
-        <div class="lvl-btns">
-          <button class="lvl-btn active" data-lvl="0" type="button">1</button>
-          <button class="lvl-btn" data-lvl="1" type="button">2</button>
-          <button class="lvl-btn" data-lvl="2" type="button">3</button>
-        </div>
+        <div class="lvl-btns" id="levelButtons"></div>
         <div class="tip">Toprağı kaz • Suyu gidere akıt</div>
         <button class="icon-btn" id="editorToggleBtn" type="button">Düzenle</button>
       </div>
@@ -572,6 +574,7 @@
       const levelLabel = document.getElementById('levelLabel');
       const meterFill = document.getElementById('meterFill');
       const resetBtn = document.getElementById('resetBtn');
+      const menuBtn = document.getElementById('menuBtn');
       const muteBtn = document.getElementById('muteBtn');
       const startOverlay = document.getElementById('startOverlay');
       const playBtn = document.getElementById('playBtn');
@@ -580,7 +583,8 @@
       const winText = document.getElementById('winText');
       const replayBtn = document.getElementById('replayBtn');
       const nextBtn = document.getElementById('nextBtn');
-      const lvlButtons = Array.from(document.querySelectorAll('.lvl-btn'));
+      const levelButtons = document.getElementById('levelButtons');
+      let lvlButtons = [];
 
       // Web Audio (tamamen özgün sentetik sesler)
       let audioCtx = null;
@@ -769,6 +773,19 @@
         });
       });
 
+      const CUSTOM_LEVELS_KEY = 'peynirYolu.customLevels.v1';
+      try {
+        const customLevels = JSON.parse(localStorage.getItem(CUSTOM_LEVELS_KEY) || '[]');
+        if (Array.isArray(customLevels)) {
+          customLevels.forEach(level => {
+            if (level && Array.isArray(level.inlets) && level.drain && Array.isArray(level.rocks) &&
+                Array.isArray(level.cheeses) && Array.isArray(level.preCarve) && Number(level.targetCount) > 0) {
+              LEVELS.push(level);
+            }
+          });
+        }
+      } catch (e) { /* kayıtlı özel bölümler yok */ }
+
       // Dinlenme yoğunluğu: altıgen dizilimde bir damlanın gördüğü toplam çekirdek değeri
       const RHO0 = (function () {
         let sum = 0;
@@ -790,6 +807,7 @@
       let currentLevel = 0;
       let started = false;
       let won = false;
+      let failed = false;
       let drainCount = 0;
       let particles = [];
       let crumbs = [];
@@ -812,6 +830,7 @@
       const editorSaveBtn = document.getElementById('editorSaveBtn');
       const editorClearBtn = document.getElementById('editorClearBtn');
       const editorTestBtn = document.getElementById('editorTestBtn');
+      const editorNewLevelBtn = document.getElementById('editorNewLevelBtn');
 
       // Arka plan mağara duvarı çizimi (bir kez)
       function buildBackground() {
@@ -1211,6 +1230,47 @@
         sfxDig();
       }
 
+      function renderLevelButtons() {
+        levelButtons.innerHTML = '';
+        lvlButtons = LEVELS.map((lvl, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'lvl-btn';
+          btn.type = 'button';
+          btn.dataset.lvl = String(i);
+          btn.textContent = String(i + 1);
+          btn.title = lvl.name;
+          btn.addEventListener('click', () => {
+            started = true;
+            startOverlay.classList.add('hidden');
+            loadLevel(i);
+          });
+          levelButtons.appendChild(btn);
+          return btn;
+        });
+      }
+
+      function createNewLevel() {
+        const source = LEVELS[currentLevel];
+        const newLevel = JSON.parse(JSON.stringify(source));
+        newLevel.name = 'Bölüm ' + (LEVELS.length + 1);
+        LEVELS.push(newLevel);
+        try {
+          localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(LEVELS.slice(3)));
+        } catch (e) {
+          LEVELS.pop();
+          editorNote.textContent = 'Yeni bölüm kaydedilemedi. Cihaz depolama alanını kontrol et.';
+          return;
+        }
+        renderLevelButtons();
+        loadLevel(LEVELS.length - 1);
+        editorMode = true;
+        editorTestMode = false;
+        editorPanel.classList.add('visible');
+        editorToggleBtn.textContent = 'Düzenlemeyi kapat';
+        started = false;
+        editorNote.textContent = 'Yeni bölüm oluşturuldu. Nesneleri yerleştirip Kaydet veya Test et.';
+      }
+
       function updateHUD() {
         const lvl = LEVELS[currentLevel];
         levelLabel.textContent = `${lvl.name}/${LEVELS.length}`;
@@ -1254,6 +1314,7 @@
         writeSave({ last: currentLevel });
         const lvl = LEVELS[currentLevel];
         won = false;
+        failed = false;
         drainCount = 0;
         mouseHappy = 0;
         particles = [];
@@ -1334,7 +1395,8 @@
         const gy = (py / CELL) | 0;
         if (grid[gy * GW + gx] !== EMPTY) return true;
         for (const obj of editorObjects) {
-          if (obj.type === 'wall' && !obj.open && px >= obj.x - 22 && px <= obj.x + 22 && py >= obj.y - 7 && py <= obj.y + 7) return true;
+          if ((obj.type === 'wall' && !obj.open || obj.type === 'movingWall') &&
+              px >= obj.x - 24 && px <= obj.x + 24 && py >= obj.y - 7 && py <= obj.y + 7) return true;
         }
         return false;
       }
@@ -1622,6 +1684,11 @@
 
         // Yeni nesneler: sünger suyu zaman içinde emer; zehirli su bulaşır.
         for (const obj of editorObjects) {
+          if (obj.type === 'movingWall') {
+            obj.x += obj.direction * obj.speed * dt;
+            if (obj.x > obj.baseX + obj.range) { obj.x = obj.baseX + obj.range; obj.direction = -1; }
+            if (obj.x < obj.baseX - obj.range) { obj.x = obj.baseX - obj.range; obj.direction = 1; }
+          }
           if (obj.type === 'sensor') {
             const wet = particles.some(p => Math.hypot(p.x - obj.x, p.y - obj.y) < 25);
             const linkedWall = editorObjects.find(w => w.type === 'wall' && w.linkId === obj.id);
@@ -1673,10 +1740,19 @@
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
 
+          if (p.poison &&
+              p.x > drain.x - drain.w * 0.36 &&
+              p.x < drain.x + drain.w * 0.36 &&
+              p.y > drain.y + drain.h * 0.45 &&
+              p.y < drain.y + drain.h * 1.1) {
+            triggerLose();
+            return;
+          }
+
           let absorbedByCheese = false;
           for (let c = 0; c < cheeses.length; c++) {
             const ch = cheeses[c];
-            if (!ch.collected && Math.hypot(p.x - ch.x, p.y - ch.y) < ch.r - 3) {
+            if (!p.poison && !ch.collected && Math.hypot(p.x - ch.x, p.y - ch.y) < ch.r - 3) {
               particles.splice(i, 1);
               absorbedByCheese = true;
               ch.fill++;
@@ -1720,7 +1796,22 @@
         }
       }
 
+      function triggerLose() {
+        if (won) return;
+        won = true;
+        failed = true;
+        started = false;
+        winTitle.textContent = 'Bölüm Başarısız!';
+        winText.textContent = 'Zehirli su logara ulaştı. Bölümü yeniden dene.';
+        nextBtn.textContent = 'Ana Menü';
+        for (let i = 0; i < 3; i++) {
+          document.getElementById('wc' + i).classList.remove('got');
+        }
+        winOverlay.classList.remove('hidden');
+      }
+
       function triggerWin() {
+        failed = false;
         won = true;
         sfxWin();
         const got = cheeses.filter(c => c.collected).length;
@@ -2368,12 +2459,13 @@
             ctx.fillStyle = '#f4c542'; ctx.strokeStyle = '#50340d'; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(obj.x, obj.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.fillStyle = '#34200f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('S', obj.x, obj.y + 3);
-          } else if (obj.type === 'wall') {
-            if (!obj.open) {
+          } else if (obj.type === 'wall' || obj.type === 'movingWall') {
+            if (obj.type === 'movingWall' || !obj.open) {
               const g = ctx.createLinearGradient(0, obj.y - 7, 0, obj.y + 7);
-              g.addColorStop(0, '#d0d8e6'); g.addColorStop(1, '#536176');
+              g.addColorStop(0, obj.type === 'movingWall' ? '#f0c36c' : '#d0d8e6');
+              g.addColorStop(1, obj.type === 'movingWall' ? '#9b5a20' : '#536176');
               ctx.fillStyle = g; ctx.strokeStyle = '#202a3a'; ctx.lineWidth = 2;
-              ctx.beginPath(); ctx.roundRect(obj.x - 22, obj.y - 7, 44, 14, 4); ctx.fill(); ctx.stroke();
+              ctx.beginPath(); ctx.roundRect(obj.x - 24, obj.y - 7, 48, 14, 4); ctx.fill(); ctx.stroke();
             }
           }
           ctx.restore();
@@ -2506,6 +2598,8 @@
               if (sensor) obj.linkId = sensor.id;
             }
             editorObjects.push(obj);
+          } else if (selectedObject === 'movingWall') {
+            editorObjects.push({ id: nextEditorObjectId++, type: 'movingWall', x: p.x, y: p.y, baseX: p.x, range: 48, speed: 42, direction: 1 });
           } else if (selectedObject === 'sponge') {
             editorObjects.push({ id: nextEditorObjectId++, type: 'sponge', x: p.x, y: p.y, w: 20, h: 14, absorbed: 0, capacity: 95 });
           } else if (selectedObject === 'poison') {
@@ -2573,6 +2667,27 @@
       });
 
       // Butonlar
+      menuBtn.addEventListener('click', () => {
+        started = false;
+        editorMode = false;
+        editorTestMode = false;
+        editorPanel.classList.remove('visible');
+        editorToggleBtn.textContent = 'Düzenle';
+        winOverlay.classList.add('hidden');
+        startOverlay.classList.remove('hidden');
+      });
+
+      document.getElementById('editorStartBtn').addEventListener('click', () => {
+        startOverlay.classList.add('hidden');
+        editorMode = true;
+        editorTestMode = false;
+        editorPanel.classList.add('visible');
+        editorToggleBtn.textContent = 'Düzenlemeyi kapat';
+        started = false;
+      });
+
+      editorNewLevelBtn.addEventListener('click', createNewLevel);
+
       playBtn.addEventListener('click', () => {
         ensureAudio();
         started = true;
@@ -2581,20 +2696,23 @@
 
       resetBtn.addEventListener('click', () => loadLevel(currentLevel));
       replayBtn.addEventListener('click', () => loadLevel(currentLevel));
-      nextBtn.addEventListener('click', () => loadLevel(currentLevel + 1));
+      nextBtn.addEventListener('click', () => {
+        if (failed) {
+          winOverlay.classList.add('hidden');
+          startOverlay.classList.remove('hidden');
+          started = false;
+          failed = false;
+        } else {
+          loadLevel(currentLevel + 1);
+        }
+      });
 
       muteBtn.addEventListener('click', () => {
         muted = !muted;
         muteBtn.textContent = muted ? 'Ses: Kapalı' : 'Ses: Açık';
       });
 
-      lvlButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          started = true;
-          startOverlay.classList.add('hidden');
-          loadLevel(Number(btn.dataset.lvl) || 0);
-        });
-      });
+
 
       function setupCanvasResolution() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2637,6 +2755,7 @@
       }
 
       window.addEventListener('load', () => {
+        renderLevelButtons();
         setupCanvasResolution();
         fitMobileCanvas();
         buildBackground();
