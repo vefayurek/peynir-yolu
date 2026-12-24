@@ -27,8 +27,8 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Android araçlarını kur ve lisansları kabul et
-        uses: android-actions/setup-android@v3
+      - name: Android lisanslarını kabul et
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Paketleri yükle
         run: npm install
