@@ -376,6 +376,11 @@
         repeating-linear-gradient(180deg, #8a5430 0 30px, #7f4b28 30px 36px);
     }
     canvas { box-shadow: 0 0 22px rgba(20, 8, 4, 0.6); }
+    .editor-panel { position:absolute; z-index:12; top:8px; left:8px; right:8px; display:none; flex-wrap:wrap; gap:5px; padding:7px; border:2px solid #2a170c; border-radius:12px; background:rgba(48,27,17,.94); }
+    .editor-panel.visible { display:flex; }
+    .editor-panel button { border:1px solid #2a170c; border-radius:7px; padding:6px 8px; background:#a87549; color:#fff1d0; font-size:11px; font-weight:800; }
+    .editor-panel button.selected { background:#8fe6ff; color:#06223f; }
+    .editor-note { width:100%; font-size:10px; color:#ffe9c4; }
     @media (max-width: 520px) {
       .app { padding: 0; gap: 0; }
       .frame {
@@ -422,6 +427,16 @@
 
       <div class="canvas-wrap">
         <canvas id="gameCanvas"></canvas>
+        <div class="editor-panel" id="editorPanel">
+          <button type="button" data-object="sponge">Sünger</button>
+          <button type="button" data-object="poison">Zehirli su</button>
+          <button type="button" data-object="sensor">Su sensörü</button>
+          <button type="button" data-object="wall">Hareketli duvar</button>
+          <button type="button" id="editorSaveBtn">Kaydet</button>
+          <button type="button" id="editorClearBtn">Temizle</button>
+          <button type="button" id="editorTestBtn">Test et</button>
+          <div class="editor-note" id="editorNote">Nesne seçip oyun alanına dokunarak yerleştir. Sensör ve duvarı sırayla yerleştir; otomatik eşleşir.</div>
+        </div>
 
         <!-- Başlangıç ekranı -->
         <div class="overlay" id="startOverlay">
@@ -462,6 +477,7 @@
           <button class="lvl-btn" data-lvl="2" type="button">3</button>
         </div>
         <div class="tip">Toprağı kaz • Suyu gidere akıt</div>
+        <button class="icon-btn" id="editorToggleBtn" type="button">Düzenle</button>
       </div>
     </div>
   </div>
@@ -783,6 +799,17 @@
       let mouseHappy = 0;
       let inletSpawned = [];
       let spawnAccum = 0;
+      let editorMode = false;
+      let editorTestMode = false;
+      let selectedObject = 'sponge';
+      let editorObjects = [];
+      let nextEditorObjectId = 1;
+      const editorPanel = document.getElementById('editorPanel');
+      const editorNote = document.getElementById('editorNote');
+      const editorToggleBtn = document.getElementById('editorToggleBtn');
+      const editorSaveBtn = document.getElementById('editorSaveBtn');
+      const editorClearBtn = document.getElementById('editorClearBtn');
+      const editorTestBtn = document.getElementById('editorTestBtn');
 
       // Arka plan mağara duvarı çizimi (bir kez)
       function buildBackground() {
@@ -1228,6 +1255,11 @@
         drainCount = 0;
         mouseHappy = 0;
         particles = [];
+        try {
+          const savedObjects = JSON.parse(localStorage.getItem('peynirYolu.editor.' + currentLevel) || '[]');
+          editorObjects = Array.isArray(savedObjects) ? savedObjects : [];
+          nextEditorObjectId = editorObjects.reduce((m, o) => Math.max(m, Number(o.id) || 0), 0) + 1;
+        } catch (e) { editorObjects = []; }
         crumbs = [];
         sparkles = [];
         winOverlay.classList.add('hidden');
@@ -1298,7 +1330,11 @@
         if (px < 6 || px >= W - 6 || py < 6 || py >= H - 6) return true;
         const gx = (px / CELL) | 0;
         const gy = (py / CELL) | 0;
-        return grid[gy * GW + gx] !== EMPTY;
+        if (grid[gy * GW + gx] !== EMPTY) return true;
+        for (const obj of editorObjects) {
+          if (obj.type === 'wall' && !obj.open && px >= obj.x - 22 && px <= obj.x + 22 && py >= obj.y - 7 && py <= obj.y + 7) return true;
+        }
+        return false;
       }
 
       function spawnFromInlets(dt) {
@@ -1580,6 +1616,45 @@
           const substeps = Math.min(6, Math.max(3, Math.ceil(dt / 0.0042)));
           const sdt = dt / substeps;
           for (let s = 0; s < substeps; s++) waterSubstep(sdt);
+        }
+
+        // Yeni nesneler: sünger suyu zaman içinde emer; zehirli su bulaşır.
+        for (const obj of editorObjects) {
+          if (obj.type === 'sensor') {
+            const wet = particles.some(p => Math.hypot(p.x - obj.x, p.y - obj.y) < 25);
+            const linkedWall = editorObjects.find(w => w.type === 'wall' && w.linkId === obj.id);
+            if (linkedWall) linkedWall.open = wet;
+          }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          for (const obj of editorObjects) {
+            if (obj.type === 'poison' && Math.hypot(p.x - obj.x, p.y - obj.y) < 19) p.poison = true;
+          }
+          if (p.poison) {
+            for (const other of particles) {
+              if (!other.poison && Math.hypot(p.x - other.x, p.y - other.y) < 8) other.poison = true;
+            }
+          }
+          for (let j = editorObjects.length - 1; j >= 0; j--) {
+            const obj = editorObjects[j];
+            if (obj.type !== 'sponge') continue;
+            const halfW = obj.w / 2;
+            const halfH = obj.h / 2;
+            if (Math.abs(p.x - obj.x) <= halfW + 2 && Math.abs(p.y - obj.y) <= halfH + 2) {
+              if (p.poison) {
+                editorObjects.splice(j, 1);
+              } else {
+                obj.absorbed = Math.min(obj.capacity, obj.absorbed + 1);
+                const growth = obj.absorbed / obj.capacity;
+                obj.w = 20 + growth * 34;
+                obj.h = 14 + growth * 38;
+              }
+              particles.splice(i, 1);
+              break;
+            }
+          }
+          if (i >= particles.length) continue;
         }
 
         // Peynir toplama ve gider emişi
@@ -2253,6 +2328,40 @@
         ctx.restore();
       }
 
+      function drawEditorObjects() {
+        for (const obj of editorObjects) {
+          ctx.save();
+          if (obj.type === 'sponge') {
+            ctx.fillStyle = '#e6d6a2';
+            ctx.strokeStyle = '#6b5832';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(obj.x - obj.w / 2, obj.y - obj.h / 2, obj.w, obj.h, 5);
+            ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(111,91,49,.55)';
+            for (let k = -1; k <= 1; k++) {
+              ctx.beginPath(); ctx.moveTo(obj.x - obj.w * .35, obj.y + k * 5); ctx.lineTo(obj.x + obj.w * .35, obj.y + k * 5); ctx.stroke();
+            }
+          } else if (obj.type === 'poison') {
+            const g = ctx.createRadialGradient(obj.x, obj.y, 2, obj.x, obj.y, 21);
+            g.addColorStop(0, 'rgba(190,255,70,.9)'); g.addColorStop(1, 'rgba(70,145,20,.18)');
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(obj.x, obj.y, 21, 0, Math.PI * 2); ctx.fill();
+          } else if (obj.type === 'sensor') {
+            ctx.fillStyle = '#f4c542'; ctx.strokeStyle = '#50340d'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(obj.x, obj.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#34200f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('S', obj.x, obj.y + 3);
+          } else if (obj.type === 'wall') {
+            if (!obj.open) {
+              const g = ctx.createLinearGradient(0, obj.y - 7, 0, obj.y + 7);
+              g.addColorStop(0, '#d0d8e6'); g.addColorStop(1, '#536176');
+              ctx.fillStyle = g; ctx.strokeStyle = '#202a3a'; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.roundRect(obj.x - 22, obj.y - 7, 44, 14, 4); ctx.fill(); ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+      }
+
       function render() {
         ctx.clearRect(0, 0, W, H);
         ctx.drawImage(bgCanvas, 0, 0);
@@ -2276,6 +2385,7 @@
         drawDrainFront(lvl.drain);
         for (const ch of cheeses) drawCheese(ch);
         drawMouse(lvl.mousePos);
+        drawEditorObjects();
 
         // Toprak kırıntıları
         for (const c of crumbs) {
@@ -2357,6 +2467,22 @@
       }
 
       canvas.addEventListener('pointerdown', (e) => {
+        if (editorMode && !editorTestMode) {
+          const p = toLogical(e);
+          if (selectedObject === 'sensor' || selectedObject === 'wall') {
+            const obj = { id: nextEditorObjectId++, type: selectedObject, x: p.x, y: p.y, open: false };
+            if (selectedObject === 'wall') {
+              const sensor = [...editorObjects].reverse().find(o => o.type === 'sensor' && !editorObjects.some(w => w.type === 'wall' && w.linkId === o.id));
+              if (sensor) obj.linkId = sensor.id;
+            }
+            editorObjects.push(obj);
+          } else if (selectedObject === 'sponge') {
+            editorObjects.push({ id: nextEditorObjectId++, type: 'sponge', x: p.x, y: p.y, w: 20, h: 14, absorbed: 0, capacity: 95 });
+          } else if (selectedObject === 'poison') {
+            editorObjects.push({ id: nextEditorObjectId++, type: 'poison', x: p.x, y: p.y });
+          }
+          return;
+        }
         if (!started || won) return;
         ensureAudio();
         digPointer = e.pointerId;
@@ -2382,6 +2508,32 @@
       }
       canvas.addEventListener('pointerup', stopDig);
       canvas.addEventListener('pointercancel', stopDig);
+
+      // Bölüm düzenleyicisi: nesneler bu cihazda saklanır.
+      editorToggleBtn.addEventListener('click', () => {
+        editorMode = !editorMode;
+        editorTestMode = false;
+        editorPanel.classList.toggle('visible', editorMode);
+        editorToggleBtn.textContent = editorMode ? 'Düzenlemeyi kapat' : 'Düzenle';
+        started = !editorMode;
+        editorNote.textContent = editorMode ? 'Nesne seçip oyun alanına dokunarak yerleştir. Sensör ve duvarı sırayla yerleştir; otomatik eşleşir.' : 'Oyun modu.';
+      });
+      editorPanel.querySelectorAll('[data-object]').forEach(btn => btn.addEventListener('click', () => {
+        selectedObject = btn.dataset.object;
+        editorPanel.querySelectorAll('[data-object]').forEach(b => b.classList.toggle('selected', b === btn));
+      }));
+      editorSaveBtn.addEventListener('click', () => {
+        try {
+          localStorage.setItem('peynirYolu.editor.' + currentLevel, JSON.stringify(editorObjects));
+          editorNote.textContent = 'Nesneler bu cihazda kaydedildi.';
+        } catch (e) { editorNote.textContent = 'Kayıt yapılamadı.'; }
+      });
+      editorClearBtn.addEventListener('click', () => { editorObjects = []; editorNote.textContent = 'Yerleştirilen nesneler temizlendi.'; });
+      editorTestBtn.addEventListener('click', () => {
+        editorTestMode = true; editorMode = false; editorPanel.classList.remove('visible');
+        editorToggleBtn.textContent = 'Düzenle'; started = true; won = false;
+        editorNote.textContent = 'Test modu';
+      });
 
       // Butonlar
       playBtn.addEventListener('click', () => {
