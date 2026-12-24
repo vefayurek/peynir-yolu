@@ -1393,6 +1393,12 @@
       function loadLevel(idx) {
         currentLevel = (idx + LEVELS.length) % LEVELS.length;
         writeSave({ last: currentLevel });
+        try {
+          const savedLevel = JSON.parse(localStorage.getItem('peynirYolu.editorLevel.' + currentLevel) || 'null');
+          if (savedLevel && Array.isArray(savedLevel.inlets) && savedLevel.drain && Array.isArray(savedLevel.cheeses)) {
+            LEVELS[currentLevel] = Object.assign(LEVELS[currentLevel], savedLevel);
+          }
+        } catch (e) { /* kayıtlı bölüm tanımı yok */ }
         const lvl = LEVELS[currentLevel];
         won = false;
         failed = false;
@@ -2514,6 +2520,7 @@
         ctx.strokeStyle = 'rgba(255,255,255,0.6)';
         for (let i = 0; i < particles.length; i += 9) {
           const p = particles[i];
+          if (p.poison) continue;
           const rise = (animTime * 9 + i * 5) % 5;
           ctx.beginPath();
           ctx.arc(p.x + Math.sin(animTime * 2 + i) * 1.2, p.y - rise, 1.2 + ((i * 7) % 3) * 0.45, 0, Math.PI * 2);
@@ -2632,6 +2639,7 @@
         ctx.strokeStyle = 'rgba(244,255,185,0.72)';
         for (let i = 0; i < particles.length; i += 9) {
           const p = particles[i];
+          if (!p.poison) continue;
           const rise = (animTime * 9 + i * 5) % 5;
           ctx.beginPath();
           ctx.arc(p.x + Math.sin(animTime * 2 + i) * 1.2, p.y - rise, 1.2 + ((i * 7) % 3) * 0.45, 0, Math.PI * 2);
@@ -2786,6 +2794,7 @@
         try {
           localStorage.setItem('peynirYolu.editor.' + currentLevel, JSON.stringify(editorObjects));
           localStorage.setItem('peynirYolu.editorGrid.' + currentLevel, JSON.stringify(Array.from(grid)));
+          localStorage.setItem('peynirYolu.editorLevel.' + currentLevel, JSON.stringify(LEVELS[currentLevel]));
           if (currentLevel >= 3) localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(LEVELS.slice(3)));
           editorNote.textContent = 'Bölüm, arazi ve nesneler bu cihazda kaydedildi.';
           return true;
@@ -3039,8 +3048,8 @@
       editorTestBtn.addEventListener('click', () => {
         saveEditorLevel();
         const lvl = LEVELS[currentLevel];
-        if (!lvl.inlets.length || lvl.drain.x < 0 || lvl.mousePos.x < 0 || !lvl.cheeses.length) {
-          editorNote.textContent = 'Test için en az bir su kaynağı, logar, fare ve peynir yerleştir.';
+        if (!lvl.inlets.length || lvl.drain.x < 0 || lvl.mousePos.x < 0 || lvl.cheeses.length !== 3) {
+          editorNote.textContent = 'Test için en az bir su kaynağı, logar, fare ve tam 3 peynir yerleştir.';
           return;
         }
         editorTestMode = true; editorMode = false; editorPanel.classList.remove('visible');
