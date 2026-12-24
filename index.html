@@ -1164,7 +1164,15 @@
         }
         // Gider ağzı
         const d = lvl.drain;
-        maskRoundRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h + 18, 8);
+        if (d && d.x >= 0 && d.y >= 0) maskRoundRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h + 18, 8);
+        // Kaydedilmiş kazı izlerini grid'den yeniden kur; editördeki kazılmış kanallar görünümünü korur.
+        for (let gy = 0; gy < GH; gy++) {
+          for (let gx = 0; gx < GW; gx++) {
+            if (grid[gy * GW + gx] !== EMPTY) continue;
+            bandCtx.fillRect(gx * CELL, gy * CELL, CELL, CELL);
+            darkCtx.fillRect(gx * CELL, gy * CELL, CELL, CELL);
+          }
+        }
         tDirty = null;
         recomposeTerrain(0, 0, W, H);
       }
@@ -1393,7 +1401,7 @@
         particles = [];
         try {
           const savedObjects = JSON.parse(localStorage.getItem('peynirYolu.editor.' + currentLevel) || '[]');
-          editorObjects = Array.isArray(savedObjects) ? savedObjects : [];
+          editorObjects = Array.isArray(savedObjects) ? savedObjects.filter(o => o && o.type !== 'poison') : [];
           nextEditorObjectId = editorObjects.reduce((m, o) => Math.max(m, Number(o.id) || 0), 0) + 1;
         } catch (e) { editorObjects = []; }
         crumbs = [];
@@ -2646,10 +2654,6 @@
             for (let k = -1; k <= 1; k++) {
               ctx.beginPath(); ctx.moveTo(obj.x - obj.w * .35, obj.y + k * 5); ctx.lineTo(obj.x + obj.w * .35, obj.y + k * 5); ctx.stroke();
             }
-          } else if (obj.type === 'poison') {
-            const g = ctx.createRadialGradient(obj.x, obj.y, 2, obj.x, obj.y, 21);
-            g.addColorStop(0, 'rgba(190,255,70,.9)'); g.addColorStop(1, 'rgba(70,145,20,.18)');
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(obj.x, obj.y, 21, 0, Math.PI * 2); ctx.fill();
           } else if (obj.type === 'pipeInlet' || obj.type === 'pipeOutlet') {
             ctx.fillStyle = obj.type === 'pipeInlet' ? '#9ce9ff' : '#398ec7';
             ctx.strokeStyle = '#173d58'; ctx.lineWidth = 3;
@@ -2670,17 +2674,6 @@
             }
           }
           ctx.restore();
-        }
-      }
-
-      function drawPoisonWater() {
-        for (const p of particles) {
-          if (!p.poison) continue;
-          const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, 7);
-          g.addColorStop(0, 'rgba(220,255,95,0.85)');
-          g.addColorStop(1, 'rgba(92,155,22,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
         }
       }
 
@@ -2843,7 +2836,7 @@
         if (selectedObject === 'dig') {
           digAt(p.x, p.y);
         } else if (selectedObject === 'rock') {
-          setGridCircle(p.x, p.y, 12, ROCK, false);
+          setGridCircle(p.x, p.y, 12, ROCK, true);
           markTerrainDirty(p.x - 18, p.y - 18, p.x + 18, p.y + 18);
         } else if (selectedObject === 'eraseRock') {
           eraseRockAt(p.x, p.y);
