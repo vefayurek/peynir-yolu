@@ -1,5 +1,5 @@
 // Peynir Yolu çevrimdışı önbellek. Oyun güncellenince SURUM'u artırın.
-const SURUM = 'peynir-yolu-1';
+const SURUM = 'peynir-yolu-4';
 const DOSYALAR = [
   './',
   'index.html',
