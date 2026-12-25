@@ -268,15 +268,14 @@
       display: flex;
       gap: 4px;
       align-items: center;
-      overflow-x: auto;
+      flex-wrap: wrap;
       flex-shrink: 0;
-      scrollbar-width: none;
       color: #f3d9b4;
       font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
     }
-    .ed-row::-webkit-scrollbar { display: none; }
+    .ed-panel .lvl-btn { padding: 3px 6px 2px; font-size: 12px; }
     .ed-row select {
       background: #3a2314;
       color: #f3d9b4;
@@ -923,8 +922,7 @@
         return {
           name: 'Özel Bölüm', water: 300, target: 70,
           items: [
-            { k: 'inlet', x: 180, y: 48 }, { k: 'drain', x: 180, y: 542 }, { k: 'mouse', x: 272, y: 548 },
-            { k: 'cheese', x: 90, y: 250 }, { k: 'cheese', x: 270, y: 340 }, { k: 'cheese', x: 150, y: 440 }
+            { k: 'inlet', x: 180, y: 48 }, { k: 'drain', x: 180, y: 542 }, { k: 'mouse', x: 272, y: 548 }
           ]
         };
       }
@@ -942,6 +940,7 @@
             case 'mouse': lvl.mousePos = { x: it.x, y: it.y }; break;
             case 'cheese': if (lvl.cheeses.length < 3) lvl.cheeses.push({ x: it.x, y: it.y }); break;
             case 'carve': lvl.preCarve.push({ x: it.x, y: it.y, r: it.r }); break;
+            case 'fill': lvl.preCarve.push({ x: it.x, y: it.y, r: it.r, fill: true }); break;
             case 'room': lvl.preCarve.push({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h }); break;
             case 'rock': lvl.rocks.push({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h }); break;
             case 'sponge':
@@ -974,7 +973,7 @@
       }
       function edClean(d) {
         if (!d || !Array.isArray(d.items)) return null;
-        const ok = { inlet: 1, drain: 1, mouse: 1, cheese: 1, carve: 1, room: 1, rock: 1, sponge: 1, toxic: 1, door: 1, button: 1, pipe: 1, tap: 1 };
+        const ok = { inlet: 1, drain: 1, mouse: 1, cheese: 1, carve: 1, fill: 1, room: 1, rock: 1, sponge: 1, toxic: 1, door: 1, button: 1, pipe: 1, tap: 1 };
         const n = (v) => (Number.isFinite(+v) ? +v : 0);
         const out = {
           name: String(d.name || 'Özel Bölüm').slice(0, 24),
@@ -1008,6 +1007,7 @@
         (l.cheeses || []).slice(0, 3).forEach((c) => it.push({ k: 'cheese', x: c.x, y: c.y }));
         (l.preCarve || []).forEach((c) => {
           if (c.type === 'rect') it.push({ k: 'room', x: c.x, y: c.y, w: c.w, h: c.h });
+          else if (c.fill) it.push({ k: 'fill', x: c.x, y: c.y, r: c.r });
           else if (!(c.x === inl.x && c.y === 102) && !(c.x === l.mousePos.x && c.y === l.mousePos.y)) it.push({ k: 'carve', x: c.x, y: c.y, r: c.r });
         });
         (l.rocks || []).forEach((c) => it.push({ k: 'rock', x: c.x, y: c.y, w: c.w, h: c.h }));
@@ -1903,6 +1903,46 @@
         }
       }
 
+      function spongeDissolve(x, y) {
+        const r = 4.6;
+        const minGX = Math.max(0, Math.floor((x - r) / CELL));
+        const maxGX = Math.min(GW - 1, Math.ceil((x + r) / CELL));
+        const minGY = Math.max(0, Math.floor((y - r) / CELL));
+        const maxGY = Math.min(GH - 1, Math.ceil((y + r) / CELL));
+        const r2 = (r / CELL) * (r / CELL);
+        let n = 0;
+        for (let gy = minGY; gy <= maxGY; gy++) {
+          for (let gx = minGX; gx <= maxGX; gx++) {
+            const dx = gx - x / CELL;
+            const dy = gy - y / CELL;
+            if (dx * dx + dy * dy <= r2 && grid[gy * GW + gx] === SPONGE) { grid[gy * GW + gx] = EMPTY; n++; }
+          }
+        }
+        if (n) {
+          markBlobDirty('sponge');
+          if (Math.random() < 0.35) sparkles.push({ x: x, y: y, vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 30, life: 0.4, tox: true });
+        }
+      }
+
+      function resetWinCard() {
+        const card = document.querySelector('#winOverlay .card');
+        card.querySelector('.badge').textContent = 'Bölüm Tamamlandı';
+        card.querySelector('.cheeses-big').style.display = '';
+        nextBtn.style.display = '';
+      }
+      function triggerLose() {
+        if (won) return;
+        won = true;
+        const card = document.querySelector('#winOverlay .card');
+        card.querySelector('.badge').textContent = 'Bölüm Başarısız';
+        card.querySelector('.cheeses-big').style.display = 'none';
+        nextBtn.style.display = 'none';
+        winTitle.textContent = 'Zehirlendi!';
+        winText.textContent = 'Zehirli su gidere ulaştı. Suyu zehirden uzak tut ve tekrar dene.';
+        buzz([60, 40, 90]);
+        setTimeout(() => winOverlay.classList.remove('hidden'), 320);
+      }
+
       function applyDoorOpen(d) {
         const t = d.openT;
         let rx = d.x;
@@ -1975,6 +2015,11 @@
               const v = cellAtPx(p.x + PROBE[k][0], p.y + PROBE[k][1]);
               if (v === SPONGE) { if (sd < 0) sd = k; }
               else if (v === TOXIC) tx = true;
+            }
+            if (hasSp && sd >= 0 && p.tox) {
+              // Zehir süngeri eritir; zehirli damla süngere emilmez, geçip gider
+              if (Math.random() < 0.2) spongeDissolve(p.x + PROBE[sd][0] * 0.9, p.y + PROBE[sd][1] * 0.9);
+              continue;
             }
             if (hasSp && sd >= 0) {
               particles.splice(i, 1);
@@ -2475,10 +2520,11 @@
 
         // Başlangıç boşlukları
         for (const c of lvl.preCarve) {
+          const mat = c.fill ? DIRT : EMPTY;
           if (c.type === 'rect') {
-            setGridRect(c.x, c.y, c.w, c.h, EMPTY);
+            setGridRect(c.x, c.y, c.w, c.h, mat);
           } else {
-            setGridCircle(c.x, c.y, c.r, EMPTY, false);
+            setGridCircle(c.x, c.y, c.r, mat, false);
           }
         }
         // Boru ağzı giriş kanalını boşalt
@@ -2865,7 +2911,7 @@
             p.y < drain.y + drain.h * 1.1
           ) {
             particles.splice(i, 1);
-            if (p.tox) { toxicDrained++; buzz(20); sfxToxic(); continue; }
+            if (p.tox) { toxicDrained++; sfxToxic(); triggerLose(); continue; }
             drainCount++;
             mouseHappy = 0.6;
             sfxDrain();
@@ -2878,6 +2924,7 @@
       }
 
       function triggerWin() {
+        resetWinCard();
         won = true;
         sfxWin();
         const got = cheeses.filter(c => c.collected).length;
@@ -2893,7 +2940,7 @@
             ? 'Tüm peynirleri toplayıp suyu gidere ulaştırdın.'
             : `Su gidere ulaştı! ${got}/3 peynir topladın.`;
         for (let i = 0; i < 3; i++) {
-          document.getElementById('wc' + i).classList.toggle('got', cheeses[i].collected);
+          document.getElementById('wc' + i).classList.toggle('got', !!(cheeses[i] && cheeses[i].collected));
         }
         nextBtn.textContent = currentLevel < LEVELS.length - 1 ? 'Sonraki Bölüm' : 'Başa Dön';
         setTimeout(() => winOverlay.classList.remove('hidden'), 320);
@@ -3271,7 +3318,7 @@
       }
 
       function drawCheese(ch) {
-        if (ch.collected) return;
+        if (ch.collected || ch.poisoned) return;
         const ratio = Math.min(1, ch.fill / ch.need);
         const bob = Math.sin(animTime * 3.5 + ch.bob) * 2.5;
         const scale = 1 + ratio * 0.14;
@@ -3652,7 +3699,7 @@
         startOverlay.classList.add('hidden');
       });
 
-      resetBtn.addEventListener('click', () => loadLevel(currentLevel));
+      resetBtn.addEventListener('click', () => { if (ED.on) { edExit(); return; } loadLevel(currentLevel); });
       replayBtn.addEventListener('click', () => loadLevel(currentLevel));
       nextBtn.addEventListener('click', () => loadLevel(currentLevel + 1));
 
@@ -3718,12 +3765,14 @@
       const edBtn = document.getElementById('edBtn');
       const edFooter = document.querySelector('.footer');
       const ED_TOOLS = [
-        ['carve', '⛏ Kaz'], ['room', '▭ Oda'], ['rock', '🪨 Kaya'], ['sponge', '🧽 Sünger'], ['toxic', '☣ Zehir'],
+        ['carve', '⛏ Kaz'], ['fill', '🟫 Toprak'], ['room', '▭ Oda'], ['rock', '🪨 Kaya'], ['rockcut', '✂ Kaya kes'], ['sponge', '🧽 Sünger'], ['toxic', '☣ Zehir'],
         ['cheese', '🧀 Peynir'], ['inlet', '🚰 Su girişi'], ['drain', '⬇ Gider'], ['mouse', '🐭 Fare'],
         ['door', '🚪 Kapı'], ['button', '🔘 Sensör'], ['pipe', '➰ Boru'], ['tap', '🚿 Vana'], ['erase', '⌫ Sil']
       ];
       const ED_HINT = {
         carve: 'Parmağınla sürükle: toprağı boşaltır. Boyutu yandan ayarla.',
+        fill: 'Parmağınla sürükle: boşluğu toprakla doldurur (kazdığını kapatır).',
+        rockcut: 'Sürükle: seçtiğin dikdörtgenin içindeki kaya parçasını keser, kayanın şeklini değiştirir.',
         room: 'Sürükle: dikdörtgen boş oda açar.',
         rock: 'Sürükle: kırılmaz kaya dikdörtgeni.',
         sponge: 'Dokun: sünger koyar. "Yuva" açıksa ortası peynir cepli yuva olur.',
@@ -3754,9 +3803,10 @@
         '<button class="lvl-btn" data-a="undo" type="button">↶ Geri al</button>' +
         '<button class="lvl-btn" data-a="play" type="button" id="edPlayBtn">▶ Dene</button>' +
         '<button class="lvl-btn" data-a="save" type="button">💾 Kaydet</button>' +
-        '<button class="lvl-btn" data-a="copy" type="button">⧉ Açık bölümü kopyala</button>' +
-        '<button class="lvl-btn" data-a="clear" type="button">Temizle</button>' +
+        '<button class="lvl-btn" data-a="clear" type="button">Boş sayfa</button>' +
         '<button class="lvl-btn" data-a="exit" type="button">✕ Çık</button></div>' +
+        '<div class="ed-row" id="edEx"><span>Örnek:</span><select id="edSrc"></select>' +
+        '<button class="lvl-btn" data-a="copy" type="button">Örnek al</button></div>' +
         '<div class="ed-row" id="edFile"><select id="edSaved"></select>' +
         '<button class="lvl-btn" data-a="load" type="button">Aç</button>' +
         '<button class="lvl-btn" data-a="del" type="button">Sil</button>' +
@@ -3784,6 +3834,17 @@
         document.getElementById('edTargetV').textContent = ED.doc.target;
         document.getElementById('edPlayBtn').textContent = ED.play ? '✎ Düzenle' : '▶ Dene';
         ['edTools', 'edOpts', 'edAmt'].forEach((id) => document.getElementById(id).classList.toggle('ed-off', ED.play));
+        const src = document.getElementById('edSrc');
+        const prevSrc = src.value;
+        src.innerHTML = '';
+        LEVELS.forEach((l, i) => {
+          if (i === ED.idx) return;
+          const o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = (i + 1) + '. ' + l.name;
+          src.appendChild(o);
+        });
+        if (prevSrc) src.value = prevSrc;
         const sel = document.getElementById('edSaved');
         sel.innerHTML = '';
         if (!edSaved.length) {
@@ -3839,6 +3900,9 @@
         ED.on = true;
         ED.play = false;
         ED.prevLevel = currentLevel;
+        ED.doc = edDefaultDoc();
+        ED.hist = [];
+        resetBtn.textContent = '✕ Çık';
         started = true;
         startOverlay.classList.add('hidden');
         ED.idx = LEVELS.length;
@@ -3857,6 +3921,7 @@
         LEVELS.length = ED.idx;
         edPanel.style.display = 'none';
         edFooter.style.display = '';
+        resetBtn.textContent = '↻ Sıfırla';
         if (ED.dirty) { edSyncLevels(); ED.dirty = false; }
         fitMobileCanvas();
         loadLevel(Math.min(ED.prevLevel, LEVELS.length - 1));
@@ -3866,11 +3931,25 @@
         const sn = (v) => Math.round(v / 4) * 4;
         return { x: Math.max(0, Math.min(W, sn(p.x))), y: Math.max(0, Math.min(H, sn(p.y))) };
       }
+      function edSub(r, c) {
+        const ix0 = Math.max(r.x, c.x);
+        const iy0 = Math.max(r.y, c.y);
+        const ix1 = Math.min(r.x + r.w, c.x + c.w);
+        const iy1 = Math.min(r.y + r.h, c.y + c.h);
+        if (ix0 >= ix1 || iy0 >= iy1) return [r];
+        const parts = [
+          { x: r.x, y: r.y, w: r.w, h: iy0 - r.y },
+          { x: r.x, y: iy1, w: r.w, h: r.y + r.h - iy1 },
+          { x: r.x, y: iy0, w: ix0 - r.x, h: iy1 - iy0 },
+          { x: ix1, y: iy0, w: r.x + r.w - ix1, h: iy1 - iy0 }
+        ];
+        return parts.filter((q) => q.w >= 6 && q.h >= 6);
+      }
       function edHit(it, p) {
         const near = (x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
         const inR = (x, y, w, h) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
         switch (it.k) {
-          case 'carve': return near(it.x, it.y, it.r);
+          case 'carve': case 'fill': return near(it.x, it.y, it.r);
           case 'sponge': return near(it.x, it.y, it.r + (it.nest ? 7 : 0));
           case 'toxic': return it.w ? inR(it.x, it.y, it.w, it.h) : near(it.x, it.y, it.r);
           case 'room': case 'rock': case 'door': return inR(it.x, it.y, it.w, it.h);
@@ -3900,9 +3979,24 @@
           if (i >= 0) items.splice(i, 1);
           items.push(o);
         };
-        if (t === 'carve') {
+        if (t === 'carve' || t === 'fill') {
           edPush();
-          d.pts.forEach((q) => items.push({ k: 'carve', x: q.x, y: q.y, r: ED.size }));
+          d.pts.forEach((q) => items.push({ k: t, x: q.x, y: q.y, r: ED.size }));
+        } else if (t === 'rockcut') {
+          if (!moved || rw < 4 || rh < 4) { edMsg('Kesmek istediğin yeri sürükleyerek seç.'); return; }
+          const cut = { x: rx, y: ry, w: rw, h: rh };
+          const outList = [];
+          let n = 0;
+          items.forEach((it) => {
+            if (it.k !== 'rock') { outList.push(it); return; }
+            const ps = edSub(it, cut);
+            if (ps.length === 1 && ps[0] === it) { outList.push(it); return; }
+            n++;
+            ps.forEach((q) => outList.push({ k: 'rock', x: q.x, y: q.y, w: q.w, h: q.h }));
+          });
+          if (!n) { edMsg('Orada kaya yok.'); return; }
+          edPush();
+          ED.doc.items = outList;
         } else if (t === 'room' || t === 'rock') {
           if (!moved || rw < 6 || rh < 6) { edMsg('Sürükleyerek bir dikdörtgen çiz.'); return; }
           edPush();
@@ -3966,15 +4060,15 @@
           ctx.strokeRect(Math.min(d.start.x, d.cur.x), Math.min(d.start.y, d.cur.y), Math.abs(d.cur.x - d.start.x), Math.abs(d.cur.y - d.start.y));
           return true;
         };
-        if (t === 'carve') {
+        if (t === 'carve' || t === 'fill') {
           if (d) {
-            ctx.fillStyle = 'rgba(20,8,4,0.55)';
+            ctx.fillStyle = t === 'fill' ? 'rgba(170,100,45,0.75)' : 'rgba(20,8,4,0.55)';
             d.pts.forEach((q) => { ctx.beginPath(); ctx.arc(q.x, q.y, ED.size, 0, Math.PI * 2); ctx.fill(); });
           }
           if (p) circ(p.x, p.y, ED.size);
         } else if (t === 'sponge') {
           if (p) circ(p.x, p.y, ED.size);
-        } else if (t === 'room' || t === 'rock' || t === 'door') {
+        } else if (t === 'room' || t === 'rock' || t === 'door' || t === 'rockcut') {
           if (!rect() && p) circ(p.x, p.y, 7);
         } else if (t === 'toxic') {
           if (!rect() && p) circ(p.x, p.y, Math.max(10, Math.min(ED.size, 40)));
@@ -4010,7 +4104,7 @@
         if (!d || d.id !== e.pointerId) return;
         d.cur = p;
         const last = d.pts[d.pts.length - 1];
-        if (ED.tool === 'carve' && Math.hypot(p.x - last.x, p.y - last.y) >= Math.max(4, ED.size * 0.45)) d.pts.push(p);
+        if ((ED.tool === 'carve' || ED.tool === 'fill') && Math.hypot(p.x - last.x, p.y - last.y) >= Math.max(4, ED.size * 0.45)) d.pts.push(p);
       });
       const edUp = (e) => {
         if (!ED.on || ED.play || !ED.drag || ED.drag.id !== e.pointerId) return;
@@ -4049,16 +4143,16 @@
           edRefresh();
           edMsg(ED.play ? 'Deneme: kazıp oyna. Geri dönmek için ✎ Düzenle.' : ED_HINT[ED.tool], ED.play);
         } else if (a === 'clear') {
-          if (!confirm('Tüm parçalar silinsin mi?')) return;
+          if (!confirm('Boş sayfa açılsın mı? Şu anki çizimin silinir.')) return;
           edPush();
           const nm = doc.name;
           ED.doc = edDefaultDoc();
           ED.doc.name = nm;
           edRefresh();
         } else if (a === 'copy') {
-          const src = LEVELS[ED.prevLevel];
-          if (!src) return;
-          if (!confirm('Şu an açık olan bölüm editöre kopyalansın mı? Mevcut çizimin gider.')) return;
+          const src = LEVELS[Number(document.getElementById('edSrc').value)];
+          if (!src) { edMsg('Önce listeden bir bölüm seç.'); return; }
+          if (!confirm('Seçtiğin bölüm editöre alınsın mı? Şu anki çizimin gider.')) return;
           edPush();
           ED.doc = edFromLevel(src);
           edRefresh();
