@@ -214,7 +214,7 @@
       flex-shrink: 0;
     }
 
-    .lvl-btns { display: flex; gap: 6px; flex-wrap: wrap; max-width: 52%; max-height: 44px; overflow-y: auto; }
+    .lvl-btns { display: flex; gap: 6px; }
 
     .lvl-btn {
       background: linear-gradient(#97683f, #66412a);
@@ -376,15 +376,6 @@
         repeating-linear-gradient(180deg, #8a5430 0 30px, #7f4b28 30px 36px);
     }
     canvas { box-shadow: 0 0 22px rgba(20, 8, 4, 0.6); }
-    .editor-panel { position:absolute; z-index:12; top:8px; left:8px; right:8px; max-height:48%; overflow-y:auto; display:none; flex-wrap:wrap; align-content:flex-start; gap:5px; padding:8px; border:2px solid #2a170c; border-radius:12px; background:rgba(48,27,17,.96); box-shadow:0 5px 18px rgba(0,0,0,.35); }
-    .editor-panel.visible { display:flex; }
-    .editor-panel button { border:1px solid #2a170c; border-bottom-width:3px; border-radius:7px; padding:7px 9px; background:#a87549; color:#fff1d0; font-size:11px; font-weight:800; }
-    .editor-panel button.selected { background:#8fe6ff; color:#06223f; }
-    .editor-panel button:active { transform:translateY(1px); border-bottom-width:1px; }
-    .editor-note { width:100%; font-size:10px; color:#ffe9c4; line-height:1.35; }
-    .level-select-list { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:10px 0 16px; }
-    .level-select-list button { border:2px solid #2a170c; border-radius:9px; padding:9px 4px; background:#a87549; color:#fff1d0; font-weight:900; }
-    .level-select-list button.active { background:#8fe6ff; color:#06223f; }
     @media (max-width: 520px) {
       .app { padding: 0; gap: 0; }
       .frame {
@@ -420,7 +411,6 @@
           </div>
         </div>
         <div class="hud-actions">
-          <button class="icon-btn" id="menuBtn" type="button" title="Ana Menü">Menü</button>
           <button class="icon-btn" id="resetBtn" type="button" title="Yeniden Başlat">↻ Sıfırla</button>
           <button class="icon-btn" id="muteBtn" type="button" title="Ses">Ses: Açık</button>
         </div>
@@ -432,29 +422,6 @@
 
       <div class="canvas-wrap">
         <canvas id="gameCanvas"></canvas>
-        <div class="editor-panel" id="editorPanel">
-          <button type="button" data-object="dig" class="selected">Kazma</button>
-          <button type="button" data-object="rock">Kırılmaz kaya</button>
-          <button type="button" data-object="eraseRock">Kaya silgisi</button>
-          <button type="button" data-object="source">Su kaynağı</button>
-          <button type="button" data-object="poison">Zehirli su</button>
-          <button type="button" data-object="drain">Logar</button>
-          <button type="button" data-object="mouse">Fare</button>
-          <button type="button" data-object="cheese">Peynir</button>
-          <button type="button" data-object="sponge">Sünger</button>
-          <button type="button" data-object="sensor">Su sensörü</button>
-          <button type="button" data-object="wall">Sensörlü kapı</button>
-          <button type="button" data-object="movingWall">Hareketli duvar</button>
-          <button type="button" data-object="pipeInlet">Boru girişi</button>
-          <button type="button" data-object="pipeOutlet">Boru çıkışı</button>
-          <button type="button" data-object="move">Taşı</button>
-          <button type="button" data-object="delete">Nesne sil</button>
-          <button type="button" id="editorSaveBtn">Kaydet</button>
-          <button type="button" id="editorClearBtn">Haritayı sıfırla</button>
-          <button type="button" id="editorTestBtn">Test et</button>
-          <button type="button" id="editorNewLevelBtn">+ Boş bölüm</button>
-          <div class="editor-note" id="editorNote">Harita tamamen toprakla başlar. Kaz, kaya şekillendir ve kaynak, logar, fare ile 3 peyniri yerleştir.</div>
-        </div>
 
         <!-- Başlangıç ekranı -->
         <div class="overlay" id="startOverlay">
@@ -465,23 +432,7 @@
               Parmağınla veya fareyle toprağı kaz, suyu aşağıdaki ızgaralı gidere akıt.
               Yoldaki 3 peyniri de suyla ıslatıp toplamayı unutma!
             </p>
-            <div class="btn-row">
-              <button class="primary-btn" id="playBtn" type="button">Oyuna Başla</button>
-              <button class="secondary-btn" id="editorStartBtn" type="button">Bölüm Düzenle</button>
-            </div>
-            <div class="btn-row" style="margin-top:8px">
-              <button class="secondary-btn" id="levelSelectBtn" type="button" style="flex:1">Bölüm Seç</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="overlay hidden" id="levelSelectOverlay">
-          <div class="card">
-            <div class="badge">Bölüm seçimi</div>
-            <h2>Bölümler</h2>
-            <p>Oynamak istediğin bölümü seç.</p>
-            <div class="level-select-list" id="menuLevelList"></div>
-            <div class="btn-row"><button class="secondary-btn" id="levelSelectBackBtn" type="button">Geri</button></div>
+            <button class="primary-btn" id="playBtn" type="button" style="width:100%;">Oyuna Başla</button>
           </div>
         </div>
 
@@ -505,9 +456,12 @@
       </div>
 
       <div class="footer">
-        <div class="lvl-btns" id="levelButtons"></div>
+        <div class="lvl-btns">
+          <button class="lvl-btn active" data-lvl="0" type="button">1</button>
+          <button class="lvl-btn" data-lvl="1" type="button">2</button>
+          <button class="lvl-btn" data-lvl="2" type="button">3</button>
+        </div>
         <div class="tip">Toprağı kaz • Suyu gidere akıt</div>
-        <button class="icon-btn" id="editorToggleBtn" type="button">Düzenle</button>
       </div>
     </div>
   </div>
@@ -600,21 +554,15 @@
       const levelLabel = document.getElementById('levelLabel');
       const meterFill = document.getElementById('meterFill');
       const resetBtn = document.getElementById('resetBtn');
-      const menuBtn = document.getElementById('menuBtn');
       const muteBtn = document.getElementById('muteBtn');
       const startOverlay = document.getElementById('startOverlay');
       const playBtn = document.getElementById('playBtn');
       const winOverlay = document.getElementById('winOverlay');
-      const levelSelectOverlay = document.getElementById('levelSelectOverlay');
-      const menuLevelList = document.getElementById('menuLevelList');
-      const levelSelectBtn = document.getElementById('levelSelectBtn');
-      const levelSelectBackBtn = document.getElementById('levelSelectBackBtn');
       const winTitle = document.getElementById('winTitle');
       const winText = document.getElementById('winText');
       const replayBtn = document.getElementById('replayBtn');
       const nextBtn = document.getElementById('nextBtn');
-      const levelButtons = document.getElementById('levelButtons');
-      let lvlButtons = [];
+      const lvlButtons = Array.from(document.querySelectorAll('.lvl-btn'));
 
       // Web Audio (tamamen özgün sentetik sesler)
       let audioCtx = null;
@@ -803,19 +751,6 @@
         });
       });
 
-      const CUSTOM_LEVELS_KEY = 'peynirYolu.customLevels.v1';
-      try {
-        const customLevels = JSON.parse(localStorage.getItem(CUSTOM_LEVELS_KEY) || '[]');
-        if (Array.isArray(customLevels)) {
-          customLevels.forEach(level => {
-            if (level && Array.isArray(level.inlets) && level.drain && Array.isArray(level.rocks) &&
-                Array.isArray(level.cheeses) && Array.isArray(level.preCarve) && Number(level.targetCount) > 0) {
-              LEVELS.push(level);
-            }
-          });
-        }
-      } catch (e) { /* kayıtlı özel bölümler yok */ }
-
       // Dinlenme yoğunluğu: altıgen dizilimde bir damlanın gördüğü toplam çekirdek değeri
       const RHO0 = (function () {
         let sum = 0;
@@ -837,7 +772,6 @@
       let currentLevel = 0;
       let started = false;
       let won = false;
-      let failed = false;
       let drainCount = 0;
       let particles = [];
       let crumbs = [];
@@ -849,21 +783,6 @@
       let mouseHappy = 0;
       let inletSpawned = [];
       let spawnAccum = 0;
-      let editorMode = false;
-      let editorTestMode = false;
-      let selectedObject = 'sponge';
-      let editorObjects = [];
-      let nextEditorObjectId = 1;
-      let editorPaintPointer = null;
-      let editorDragPointer = null;
-      let editorDragEntity = null;
-      const editorPanel = document.getElementById('editorPanel');
-      const editorNote = document.getElementById('editorNote');
-      const editorToggleBtn = document.getElementById('editorToggleBtn');
-      const editorSaveBtn = document.getElementById('editorSaveBtn');
-      const editorClearBtn = document.getElementById('editorClearBtn');
-      const editorTestBtn = document.getElementById('editorTestBtn');
-      const editorNewLevelBtn = document.getElementById('editorNewLevelBtn');
 
       // Arka plan mağara duvarı çizimi (bir kez)
       function buildBackground() {
@@ -1041,42 +960,6 @@
       }
 
       // Belirtilen bölgedeki araziyi baştan kur: doku + açık kenar bandı + koyu kontur - kazılan alan + kayalar
-      function drawRockGrid(rx0, ry0, rx1, ry1) {
-        const gx0 = Math.max(0, Math.floor(rx0 / CELL));
-        const gy0 = Math.max(0, Math.floor(ry0 / CELL));
-        const gx1 = Math.min(GW - 1, Math.ceil(rx1 / CELL));
-        const gy1 = Math.min(GH - 1, Math.ceil(ry1 / CELL));
-        for (let gy = gy0; gy <= gy1; gy++) {
-          for (let gx = gx0; gx <= gx1; gx++) {
-            if (grid[gy * GW + gx] !== ROCK) continue;
-            const x = gx * CELL;
-            const y = gy * CELL;
-            const noise = ((gx * 73856093) ^ (gy * 19349663)) >>> 0;
-            const shade = noise % 28;
-            tCtx.fillStyle = 'rgb(' + (126 + shade) + ',' + (143 + shade) + ',' + (164 + shade) + ')';
-            tCtx.beginPath();
-            tCtx.roundRect(x - 0.15, y - 0.15, CELL + 0.3, CELL + 0.3, 0.8);
-            tCtx.fill();
-            tCtx.fillStyle = 'rgba(255,255,255,0.12)';
-            tCtx.fillRect(x + 0.35, y + 0.25, 0.65, 0.45);
-            tCtx.strokeStyle = '#263142';
-            tCtx.lineWidth = 0.85;
-            if (gy === 0 || grid[(gy - 1) * GW + gx] !== ROCK) {
-              tCtx.beginPath(); tCtx.moveTo(x, y); tCtx.lineTo(x + CELL, y); tCtx.stroke();
-            }
-            if (gy === GH - 1 || grid[(gy + 1) * GW + gx] !== ROCK) {
-              tCtx.beginPath(); tCtx.moveTo(x, y + CELL); tCtx.lineTo(x + CELL, y + CELL); tCtx.stroke();
-            }
-            if (gx === 0 || grid[gy * GW + gx - 1] !== ROCK) {
-              tCtx.beginPath(); tCtx.moveTo(x, y); tCtx.lineTo(x, y + CELL); tCtx.stroke();
-            }
-            if (gx === GW - 1 || grid[gy * GW + gx + 1] !== ROCK) {
-              tCtx.beginPath(); tCtx.moveTo(x + CELL, y); tCtx.lineTo(x + CELL, y + CELL); tCtx.stroke();
-            }
-          }
-        }
-      }
-
       function recomposeTerrain(rx0, ry0, rx1, ry1) {
         const x0 = Math.max(0, Math.floor(rx0));
         const y0 = Math.max(0, Math.floor(ry0));
@@ -1126,8 +1009,13 @@
         blitShift(tCtx, bandMask, x0, y0, w, h, 0, 0);
         tCtx.globalCompositeOperation = 'source-over';
 
-        // 4) Kaya katmanı grid üzerinden çizilir; editörde silgiyle kenarları doğal biçimde şekillendirilebilir.
-        drawRockGrid(x0, y0, x1, y1);
+        // 4) kayalar
+        const lvl = LEVELS[currentLevel];
+        for (const rk of lvl.rocks) {
+          if (rk.x < x1 + 3 && rk.x + rk.w > x0 - 3 && rk.y < y1 + 3 && rk.y + rk.h > y0 - 3) {
+            drawRockRect(rk.x, rk.y, rk.w, rk.h);
+          }
+        }
         tCtx.restore();
       }
 
@@ -1164,15 +1052,7 @@
         }
         // Gider ağzı
         const d = lvl.drain;
-        if (d && d.x >= 0 && d.y >= 0) maskRoundRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h + 18, 8);
-        // Kaydedilmiş kazı izlerini grid'den yeniden kur; editördeki kazılmış kanallar görünümünü korur.
-        for (let gy = 0; gy < GH; gy++) {
-          for (let gx = 0; gx < GW; gx++) {
-            if (grid[gy * GW + gx] !== EMPTY) continue;
-            bandCtx.fillRect(gx * CELL, gy * CELL, CELL, CELL);
-            darkCtx.fillRect(gx * CELL, gy * CELL, CELL, CELL);
-          }
-        }
+        maskRoundRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h + 18, 8);
         tDirty = null;
         recomposeTerrain(0, 0, W, H);
       }
@@ -1302,56 +1182,6 @@
         sfxDig();
       }
 
-      function renderLevelButtons() {
-        levelButtons.innerHTML = '';
-        lvlButtons = LEVELS.map((lvl, i) => {
-          const btn = document.createElement('button');
-          btn.className = 'lvl-btn';
-          btn.type = 'button';
-          btn.dataset.lvl = String(i);
-          btn.textContent = String(i + 1);
-          btn.title = lvl.name;
-          btn.addEventListener('click', () => {
-            started = true;
-            startOverlay.classList.add('hidden');
-            loadLevel(i);
-          });
-          levelButtons.appendChild(btn);
-          return btn;
-        });
-      }
-
-      function createNewLevel() {
-        const newLevel = {
-          name: 'Bölüm ' + (LEVELS.length + 1),
-          inlets: [],
-          drain: { x: -100, y: -100, w: 72, h: 30 },
-          mousePos: { x: -100, y: -100 },
-          targetCount: 90,
-          rocks: [],
-          cheeses: [],
-          preCarve: []
-        };
-        LEVELS.push(newLevel);
-        try {
-          localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(LEVELS.slice(3)));
-        } catch (e) {
-          LEVELS.pop();
-          editorNote.textContent = 'Yeni bölüm kaydedilemedi. Cihaz depolama alanını kontrol et.';
-          return;
-        }
-        renderLevelButtons();
-        loadLevel(LEVELS.length - 1);
-        editorMode = true;
-        editorTestMode = false;
-        editorPanel.classList.add('visible');
-        editorToggleBtn.textContent = 'Düzenlemeyi kapat';
-        started = false;
-        selectedObject = 'dig';
-        editorPanel.querySelectorAll('[data-object]').forEach(b => b.classList.toggle('selected', b.dataset.object === 'dig'));
-        editorNote.textContent = 'Boş bölüm hazır: harita tamamen toprak. Önce kaz, sonra su kaynağı, logar, fare ve 3 peyniri yerleştir.';
-      }
-
       function updateHUD() {
         const lvl = LEVELS[currentLevel];
         levelLabel.textContent = `${lvl.name}/${LEVELS.length}`;
@@ -1393,46 +1223,37 @@
       function loadLevel(idx) {
         currentLevel = (idx + LEVELS.length) % LEVELS.length;
         writeSave({ last: currentLevel });
-        try {
-          const savedLevel = JSON.parse(localStorage.getItem('peynirYolu.editorLevel.' + currentLevel) || 'null');
-          if (savedLevel && Array.isArray(savedLevel.inlets) && savedLevel.drain && Array.isArray(savedLevel.cheeses)) {
-            LEVELS[currentLevel] = Object.assign(LEVELS[currentLevel], savedLevel);
-          }
-        } catch (e) { /* kayıtlı bölüm tanımı yok */ }
         const lvl = LEVELS[currentLevel];
         won = false;
-        failed = false;
         drainCount = 0;
         mouseHappy = 0;
         particles = [];
-        try {
-          const savedObjects = JSON.parse(localStorage.getItem('peynirYolu.editor.' + currentLevel) || '[]');
-          editorObjects = Array.isArray(savedObjects) ? savedObjects.filter(o => o && o.type !== 'poison') : [];
-          nextEditorObjectId = editorObjects.reduce((m, o) => Math.max(m, Number(o.id) || 0), 0) + 1;
-        } catch (e) { editorObjects = []; }
         crumbs = [];
         sparkles = [];
         winOverlay.classList.add('hidden');
 
-        // Kaydedilmiş editör arazisi varsa aynen yükle; yoksa bölümün başlangıç arazisini kur.
-        let savedGrid = null;
-        try {
-          savedGrid = JSON.parse(localStorage.getItem('peynirYolu.editorGrid.' + currentLevel) || 'null');
-        } catch (e) { savedGrid = null; }
-        if (Array.isArray(savedGrid) && savedGrid.length === GW * GH) {
-          grid.set(savedGrid);
-        } else {
-          grid.fill(DIRT);
-          for (const c of lvl.preCarve) {
-            if (c.type === 'rect') setGridRect(c.x, c.y, c.w, c.h, EMPTY);
-            else setGridCircle(c.x, c.y, c.r, EMPTY, false);
+        // Grid'i toprakla doldur
+        grid.fill(DIRT);
+
+        // Başlangıç boşlukları
+        for (const c of lvl.preCarve) {
+          if (c.type === 'rect') {
+            setGridRect(c.x, c.y, c.w, c.h, EMPTY);
+          } else {
+            setGridCircle(c.x, c.y, c.r, EMPTY, false);
           }
-          for (const inlet of lvl.inlets) {
-            setGridRect(inlet.x - 14, Math.max(0, inlet.y - 4), 28, inlet.y < 0 ? 0 : 28, EMPTY);
-          }
-          const d = lvl.drain;
-          if (d && d.x >= 0 && d.y >= 0) setGridRect(d.x - d.w / 2 + 2, d.y - d.h / 2, d.w - 4, d.h + 16, EMPTY);
-          for (const rk of lvl.rocks) setGridRect(rk.x, rk.y, rk.w, rk.h, ROCK);
+        }
+        // Boru ağzı giriş kanalını boşalt
+        for (const inlet of lvl.inlets) {
+          setGridRect(inlet.x - 14, 0, 28, inlet.y + 18, EMPTY);
+        }
+        // Gider ağzını tam boyutta boşalt (çevresi toprakla kapalı kalsın)
+        const d = lvl.drain;
+        setGridRect(d.x - d.w / 2 + 2, d.y - d.h / 2, d.w - 4, d.h + 16, EMPTY);
+
+        // Kayaları yerleştir
+        for (const rk of lvl.rocks) {
+          setGridRect(rk.x, rk.y, rk.w, rk.h, ROCK);
         }
 
         // Peynirleri hazırla
@@ -1469,17 +1290,6 @@
           }
         }
 
-        let savedPoison = [];
-        try {
-          savedPoison = JSON.parse(localStorage.getItem('peynirYolu.editorPoison.' + currentLevel) || '[]');
-        } catch (e) { savedPoison = []; }
-        if (Array.isArray(savedPoison)) {
-          for (const p of savedPoison) {
-            if (p && Number.isFinite(p.x) && Number.isFinite(p.y) && !waterBlocked(p.x, p.y)) {
-              particles.push({ x: p.x, y: p.y, px: p.x, py: p.y, vx: 0, vy: 0, poison: true });
-            }
-          }
-        }
         renderTerrainFull(lvl);
         updateHUD();
       }
@@ -1488,12 +1298,7 @@
         if (px < 6 || px >= W - 6 || py < 6 || py >= H - 6) return true;
         const gx = (px / CELL) | 0;
         const gy = (py / CELL) | 0;
-        if (grid[gy * GW + gx] !== EMPTY) return true;
-        for (const obj of editorObjects) {
-          if ((obj.type === 'wall' && !obj.open || obj.type === 'movingWall') &&
-              px >= obj.x - 24 && px <= obj.x + 24 && py >= obj.y - 7 && py <= obj.y + 7) return true;
-        }
-        return false;
+        return grid[gy * GW + gx] !== EMPTY;
       }
 
       function spawnFromInlets(dt) {
@@ -1777,89 +1582,14 @@
           for (let s = 0; s < substeps; s++) waterSubstep(sdt);
         }
 
-        // Yeni nesneler: sünger suyu zaman içinde emer; zehirli su bulaşır.
-        for (const obj of editorObjects) {
-          if (obj.type === 'movingWall') {
-            obj.x += obj.direction * obj.speed * dt;
-            if (obj.x > obj.baseX + obj.range) { obj.x = obj.baseX + obj.range; obj.direction = -1; }
-            if (obj.x < obj.baseX - obj.range) { obj.x = obj.baseX - obj.range; obj.direction = 1; }
-          }
-          if (obj.type === 'sensor') {
-            const wet = particles.some(p => Math.hypot(p.x - obj.x, p.y - obj.y) < 25);
-            const linkedWall = editorObjects.find(w => w.type === 'wall' && w.linkId === obj.id);
-            if (linkedWall) linkedWall.open = wet;
-          }
-        }
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          for (const obj of editorObjects) {
-            if (obj.type === 'poison' && Math.hypot(p.x - obj.x, p.y - obj.y) < 19) p.poison = true;
-            if (obj.type === 'pipeInlet' && !p.pipeCooldown && Math.hypot(p.x - obj.x, p.y - obj.y) < 12) {
-              const outlet = editorObjects.find(v => v.type === 'pipeOutlet' && v.linkId === obj.id);
-              if (outlet) {
-                p.x = outlet.x; p.y = outlet.y + 10; p.px = p.x; p.py = p.y;
-                p.vx = 0; p.vy = 35; p.pipeCooldown = 0.35;
-              }
-            }
-          }
-          if (p.pipeCooldown > 0) p.pipeCooldown = Math.max(0, p.pipeCooldown - dt);
-          if (p.poison) {
-            for (const other of particles) {
-              if (!other.poison && Math.hypot(p.x - other.x, p.y - other.y) < 8) other.poison = true;
-            }
-          }
-          let absorbedByObject = false;
-          for (let j = editorObjects.length - 1; j >= 0; j--) {
-            const obj = editorObjects[j];
-            if (obj.type !== 'sponge') continue;
-            const halfW = obj.w / 2;
-            const halfH = obj.h / 2;
-            if (Math.abs(p.x - obj.x) <= halfW + 2 && Math.abs(p.y - obj.y) <= halfH + 2) {
-              if (p.poison) {
-                editorObjects.splice(j, 1);
-              } else {
-                obj.absorbed = Math.min(obj.capacity || 500, (obj.absorbed || 0) + 1);
-                const dx = p.x - obj.x;
-                const dy = p.y - obj.y;
-                if (Math.abs(dx) >= Math.abs(dy)) {
-                  obj.growDirX = dx >= 0 ? 1 : -1;
-                  obj.growDirY = 0;
-                  const oldW = obj.w;
-                  obj.w = Math.min(130, (obj.baseW || 20) + obj.absorbed * 0.22);
-                  obj.x += obj.growDirX * (obj.w - oldW) * 0.5;
-                } else {
-                  obj.growDirY = dy >= 0 ? 1 : -1;
-                  obj.growDirX = 0;
-                  const oldH = obj.h;
-                  obj.h = Math.min(130, (obj.baseH || 14) + obj.absorbed * 0.22);
-                  obj.y += obj.growDirY * (obj.h - oldH) * 0.5;
-                }
-              }
-              particles.splice(i, 1);
-              absorbedByObject = true;
-              break;
-            }
-          }
-          if (absorbedByObject) continue;
-        }
-
         // Peynir toplama ve gider emişi
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
 
-          if (p.poison &&
-              p.x > drain.x - drain.w * 0.36 &&
-              p.x < drain.x + drain.w * 0.36 &&
-              p.y > drain.y + drain.h * 0.45 &&
-              p.y < drain.y + drain.h * 1.1) {
-            triggerLose();
-            return;
-          }
-
           let absorbedByCheese = false;
           for (let c = 0; c < cheeses.length; c++) {
             const ch = cheeses[c];
-            if (!p.poison && !ch.collected && Math.hypot(p.x - ch.x, p.y - ch.y) < ch.r - 3) {
+            if (!ch.collected && Math.hypot(p.x - ch.x, p.y - ch.y) < ch.r - 3) {
               particles.splice(i, 1);
               absorbedByCheese = true;
               ch.fill++;
@@ -1903,22 +1633,7 @@
         }
       }
 
-      function triggerLose() {
-        if (won) return;
-        won = true;
-        failed = true;
-        started = false;
-        winTitle.textContent = 'Bölüm Başarısız!';
-        winText.textContent = 'Zehirli su logara ulaştı. Bölümü yeniden dene.';
-        nextBtn.textContent = 'Ana Menü';
-        for (let i = 0; i < 3; i++) {
-          document.getElementById('wc' + i).classList.remove('got');
-        }
-        winOverlay.classList.remove('hidden');
-      }
-
       function triggerWin() {
-        failed = false;
         won = true;
         sfxWin();
         const got = cheeses.filter(c => c.collected).length;
@@ -2427,7 +2142,6 @@
         const R2 = R * R;
         for (let i = 0; i < particles.length; i++) {
           const p = particles[i];
-          if (p.poison) continue;
           const fx = p.x * 0.5;
           const fy = p.y * 0.5;
           const x0 = Math.max(0, Math.floor(fx - R));
@@ -2531,169 +2245,12 @@
         ctx.strokeStyle = 'rgba(255,255,255,0.6)';
         for (let i = 0; i < particles.length; i += 9) {
           const p = particles[i];
-          if (p.poison) continue;
           const rise = (animTime * 9 + i * 5) % 5;
           ctx.beginPath();
           ctx.arc(p.x + Math.sin(animTime * 2 + i) * 1.2, p.y - rise, 1.2 + ((i * 7) % 3) * 0.45, 0, Math.PI * 2);
           ctx.stroke();
         }
         ctx.restore();
-      }
-
-      function drawPoisonWater() {
-        fieldBuf.fill(0);
-        const R = FIELD_R;
-        const R2 = R * R;
-        for (let i = 0; i < particles.length; i++) {
-          const p = particles[i];
-          if (!p.poison) continue;
-          const fx = p.x * 0.5;
-          const fy = p.y * 0.5;
-          const x0 = Math.max(0, Math.floor(fx - R));
-          const x1 = Math.min(FW - 1, Math.ceil(fx + R));
-          const y0 = Math.max(0, Math.floor(fy - R));
-          const y1 = Math.min(FH - 1, Math.ceil(fy + R));
-          for (let y = y0; y <= y1; y++) {
-            const dy = y + 0.5 - fy;
-            const row = y * FW;
-            for (let x = x0; x <= x1; x++) {
-              const dx = x + 0.5 - fx;
-              const d2 = dx * dx + dy * dy;
-              if (d2 < R2) {
-                const t = 1 - d2 / R2;
-                fieldBuf[row + x] += t * t;
-              }
-            }
-          }
-        }
-
-        const data = waterImg.data;
-        const span = FIELD_HI - FIELD_LO;
-        const LX = -0.55;
-        const LY = -0.83;
-        for (let y = 0; y < FH; y++) {
-          for (let x = 0; x < FW; x++) {
-            const i = y * FW + x;
-            const o = i * 4;
-            const v = fieldBuf[i];
-            if (v < FIELD_LO) {
-              data[o + 3] = 0;
-              continue;
-            }
-            let a = (v - FIELD_LO) / span;
-            if (a > 1) a = 1;
-            a = a * a * (3 - 2 * a);
-
-            // Derinliğe göre renk: kenar açık turkuaz, iç koyu mavi
-            let depth = (v - 1.4) / 3.2;
-            if (depth < 0) depth = 0;
-            if (depth > 1) depth = 1;
-            let r = 160 - 72 * depth;
-            let g = 224 - 82 * depth;
-            let b = 76 - 38 * depth;
-
-            // Yüzey eğimine göre ışık (sol-üstten)
-            const vl = x > 0 ? fieldBuf[i - 1] : 0;
-            const vr = x < FW - 1 ? fieldBuf[i + 1] : 0;
-            const vu = y > 0 ? fieldBuf[i - FW] : 0;
-            const vd = y < FH - 1 ? fieldBuf[i + FW] : 0;
-            const gx = vr - vl;
-            const gy = vd - vu;
-            const gl = Math.sqrt(gx * gx + gy * gy);
-            if (gl > 0.05) {
-              const dot = (-gx / gl) * LX + (-gy / gl) * LY;
-              let band = 1 - (v - 2.0) / 1.4;
-              if (band < 0) band = 0;
-              if (band > 1) band = 1;
-              if (dot > 0) {
-                const k = dot * band * 0.6;
-                r += (255 - r) * k;
-                g += (255 - g) * k;
-                b += (255 - b) * k;
-              } else {
-                const k = -dot * band * 0.3;
-                r *= 1 - k;
-                g *= 1 - k * 0.7;
-                b *= 1 - k * 0.3;
-              }
-            }
-
-            // Yüzey çizgisi: hemen üstü boşsa parlak çizgi
-            if (y >= 2 && fieldBuf[i - 2 * FW] < FIELD_LO) {
-              r += (255 - r) * 0.55;
-              g += (255 - g) * 0.55;
-              b += (255 - b) * 0.55;
-            }
-
-            // Koyu mavi kontur (en dış kenar)
-            let ol = 1 - (v - 1.0) / 0.75;
-            if (ol < 0) ol = 0;
-            if (ol > 1) ol = 1;
-            ol *= 0.92;
-            r += (28 - r) * ol;
-            g += (76 - g) * ol;
-            b += (12 - b) * ol;
-
-            data[o] = r;
-            data[o + 1] = g;
-            data[o + 2] = b;
-            data[o + 3] = 242 * a;
-          }
-        }
-        wCtx.putImageData(waterImg, 0, 0);
-        ctx.save();
-        ctx.imageSmoothingEnabled = true;
-        ctx.drawImage(waterCanvas, 0, 0, W, H);
-
-        // Su içinde küçük kabarcıklar
-        ctx.lineWidth = 0.9;
-        ctx.strokeStyle = 'rgba(244,255,185,0.72)';
-        for (let i = 0; i < particles.length; i += 9) {
-          const p = particles[i];
-          if (!p.poison) continue;
-          const rise = (animTime * 9 + i * 5) % 5;
-          ctx.beginPath();
-          ctx.arc(p.x + Math.sin(animTime * 2 + i) * 1.2, p.y - rise, 1.2 + ((i * 7) % 3) * 0.45, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function drawEditorObjects() {
-        for (const obj of editorObjects) {
-          ctx.save();
-          if (obj.type === 'sponge') {
-            ctx.fillStyle = '#e6d6a2';
-            ctx.strokeStyle = '#6b5832';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.roundRect(obj.x - obj.w / 2, obj.y - obj.h / 2, obj.w, obj.h, 5);
-            ctx.fill(); ctx.stroke();
-            ctx.strokeStyle = 'rgba(111,91,49,.55)';
-            for (let k = -1; k <= 1; k++) {
-              ctx.beginPath(); ctx.moveTo(obj.x - obj.w * .35, obj.y + k * 5); ctx.lineTo(obj.x + obj.w * .35, obj.y + k * 5); ctx.stroke();
-            }
-          } else if (obj.type === 'pipeInlet' || obj.type === 'pipeOutlet') {
-            ctx.fillStyle = obj.type === 'pipeInlet' ? '#9ce9ff' : '#398ec7';
-            ctx.strokeStyle = '#173d58'; ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(obj.x, obj.y, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#102b3c'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(obj.type === 'pipeInlet' ? 'G' : 'Ç', obj.x, obj.y + 3);
-          } else if (obj.type === 'sensor') {
-            ctx.fillStyle = '#f4c542'; ctx.strokeStyle = '#50340d'; ctx.lineWidth = 2;
-            ctx.beginPath(); ctx.arc(obj.x, obj.y, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#34200f'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('S', obj.x, obj.y + 3);
-          } else if (obj.type === 'wall' || obj.type === 'movingWall') {
-            if (obj.type === 'movingWall' || !obj.open) {
-              const g = ctx.createLinearGradient(0, obj.y - 7, 0, obj.y + 7);
-              g.addColorStop(0, obj.type === 'movingWall' ? '#f0c36c' : '#d0d8e6');
-              g.addColorStop(1, obj.type === 'movingWall' ? '#9b5a20' : '#536176');
-              ctx.fillStyle = g; ctx.strokeStyle = '#202a3a'; ctx.lineWidth = 2;
-              ctx.beginPath(); ctx.roundRect(obj.x - 24, obj.y - 7, 48, 14, 4); ctx.fill(); ctx.stroke();
-            }
-          }
-          ctx.restore();
-        }
       }
 
       function render() {
@@ -2707,7 +2264,6 @@
 
         // Su: damla alanını topla, eşikle ve tek bir su kütlesi olarak çiz
         drawWater();
-        drawPoisonWater();
 
         // Kazılabilir toprak ve kayalar (suyun taşan kenarlarını temizce keser)
         flushTerrain();
@@ -2720,7 +2276,6 @@
         drawDrainFront(lvl.drain);
         for (const ch of cheeses) drawCheese(ch);
         drawMouse(lvl.mousePos);
-        drawEditorObjects();
 
         // Toprak kırıntıları
         for (const c of crumbs) {
@@ -2801,183 +2356,7 @@
         }
       }
 
-      function saveEditorLevel() {
-        try {
-          localStorage.setItem('peynirYolu.editor.' + currentLevel, JSON.stringify(editorObjects));
-          localStorage.setItem('peynirYolu.editorGrid.' + currentLevel, JSON.stringify(Array.from(grid)));
-          localStorage.setItem('peynirYolu.editorLevel.' + currentLevel, JSON.stringify(LEVELS[currentLevel]));
-          localStorage.setItem('peynirYolu.editorPoison.' + currentLevel, JSON.stringify(particles.filter(p => p.poison).map(p => ({ x: p.x, y: p.y }))));
-          if (currentLevel >= 3) localStorage.setItem(CUSTOM_LEVELS_KEY, JSON.stringify(LEVELS.slice(3)));
-          editorNote.textContent = 'Bölüm, arazi ve nesneler bu cihazda kaydedildi.';
-          return true;
-        } catch (e) {
-          editorNote.textContent = 'Kayıt yapılamadı. Depolama alanını kontrol et.';
-          return false;
-        }
-      }
-
-      function eraseRockAt(x, y) {
-        const radius = 12;
-        const minGX = Math.max(0, Math.floor((x - radius) / CELL));
-        const maxGX = Math.min(GW - 1, Math.ceil((x + radius) / CELL));
-        const minGY = Math.max(0, Math.floor((y - radius) / CELL));
-        const maxGY = Math.min(GH - 1, Math.ceil((y + radius) / CELL));
-        let changed = false;
-        for (let gy = minGY; gy <= maxGY; gy++) {
-          for (let gx = minGX; gx <= maxGX; gx++) {
-            const dx = gx * CELL + CELL / 2 - x;
-            const dy = gy * CELL + CELL / 2 - y;
-            const idx = gy * GW + gx;
-            if (dx * dx + dy * dy <= radius * radius && grid[idx] === ROCK) {
-              grid[idx] = DIRT;
-              changed = true;
-            }
-          }
-        }
-        if (changed) markTerrainDirty(x - radius - 5, y - radius - 5, x + radius + 5, y + radius + 5);
-      }
-
-      function addPoisonPool(x, y) {
-        let added = 0;
-        const spacing = SEP * 0.92;
-        for (let py = y - 17; py <= y + 17; py += spacing * 0.866) {
-          const row = Math.round((py - (y - 17)) / (spacing * 0.866));
-          const shift = row % 2 ? spacing * 0.5 : 0;
-          for (let px = x - 18 + shift; px <= x + 18; px += spacing) {
-            if (Math.hypot(px - x, py - y) <= 19 && !waterBlocked(px, py)) {
-              particles.push({ x: px, y: py, px: px, py: py, vx: 0, vy: 0, poison: true });
-              added++;
-            }
-          }
-        }
-        editorNote.textContent = added ? 'Zehirli sıvı yerleştirildi. Kazılmış boşlukta akacak.' : 'Zehir koymak için önce toprağı kazıp boşluk oluştur.';
-      }
-
-      function editorPaintAt(p) {
-        if (selectedObject === 'dig') {
-          digAt(p.x, p.y);
-        } else if (selectedObject === 'rock') {
-          setGridCircle(p.x, p.y, 12, ROCK, true);
-          markTerrainDirty(p.x - 18, p.y - 18, p.x + 18, p.y + 18);
-        } else if (selectedObject === 'eraseRock') {
-          eraseRockAt(p.x, p.y);
-        }
-      }
-
-      function nearestEditorEntity(p) {
-        const lvl = LEVELS[currentLevel];
-        let best = null;
-        let bestD = 30;
-        const consider = (kind, value, x, y, index) => {
-          const d = Math.hypot(p.x - x, p.y - y);
-          if (d < bestD) { bestD = d; best = { kind, value, index }; }
-        };
-        editorObjects.forEach(o => consider('object', o, o.x, o.y));
-        (lvl.inlets || []).forEach((o, i) => consider('inlet', o, o.x, o.y, i));
-        cheeses.forEach((o, i) => consider('cheese', o, o.x, o.y, i));
-        if (lvl.mousePos && lvl.mousePos.x >= 0) consider('mouse', lvl.mousePos, lvl.mousePos.x, lvl.mousePos.y);
-        if (lvl.drain && lvl.drain.x >= 0) consider('drain', lvl.drain, lvl.drain.x, lvl.drain.y);
-        return best;
-      }
-
-      function moveEditorEntity(entity, p) {
-        if (!entity) return;
-        if (entity.kind === 'object') {
-          entity.value.x = p.x; entity.value.y = p.y;
-          if (entity.value.type === 'movingWall') entity.value.baseX = p.x;
-        } else if (entity.kind === 'inlet') {
-          entity.value.x = p.x; entity.value.y = p.y;
-        } else if (entity.kind === 'cheese') {
-          entity.value.x = p.x; entity.value.y = p.y;
-          const data = LEVELS[currentLevel].cheeses[entity.index];
-          if (data) { data.x = p.x; data.y = p.y; }
-        } else if (entity.kind === 'mouse') {
-          entity.value.x = p.x; entity.value.y = p.y;
-        } else if (entity.kind === 'drain') {
-          entity.value.x = p.x; entity.value.y = p.y;
-        }
-      }
-
-      function deleteEditorEntity(p) {
-        const entity = nearestEditorEntity(p);
-        if (!entity) { editorNote.textContent = 'Silinecek nesne bulunamadı.'; return; }
-        const lvl = LEVELS[currentLevel];
-        if (entity.kind === 'object') editorObjects = editorObjects.filter(o => o !== entity.value);
-        else if (entity.kind === 'inlet') {
-          lvl.inlets.splice(entity.index, 1);
-          inletSpawned = lvl.inlets.map(() => 0);
-        }
-        else if (entity.kind === 'cheese') {
-          lvl.cheeses.splice(entity.index, 1);
-          cheeses.splice(entity.index, 1);
-          updateHUD();
-        } else if (entity.kind === 'mouse') lvl.mousePos = { x: -100, y: -100 };
-        else if (entity.kind === 'drain') lvl.drain = { x: -100, y: -100, w: 72, h: 30 };
-        renderTerrainFull(lvl);
-        editorNote.textContent = 'Nesne silindi.';
-      }
-
       canvas.addEventListener('pointerdown', (e) => {
-        if (editorMode && !editorTestMode) {
-          const p = toLogical(e);
-          canvas.setPointerCapture(e.pointerId);
-          if (selectedObject === 'dig' || selectedObject === 'rock' || selectedObject === 'eraseRock') {
-            editorPaintPointer = e.pointerId;
-            editorPaintAt(p);
-          } else if (selectedObject === 'move') {
-            editorDragPointer = e.pointerId;
-            editorDragEntity = nearestEditorEntity(p);
-            if (editorDragEntity) moveEditorEntity(editorDragEntity, p);
-          } else if (selectedObject === 'delete') {
-            deleteEditorEntity(p);
-          } else if (selectedObject === 'source') {
-            const lvl = LEVELS[currentLevel];
-            lvl.inlets.push({ x: p.x, y: p.y, prefill: 0, maxCount: 210 });
-            inletSpawned = lvl.inlets.map(() => 0);
-            spawnAccum = 0;
-            setGridRect(p.x - 14, Math.max(0, p.y - 4), 28, 28, EMPTY);
-            renderTerrainFull(lvl);
-            editorNote.textContent = 'Su kaynağı eklendi. Test modunda su akmaya başlayacak.';
-          } else if (selectedObject === 'drain') {
-            const lvl = LEVELS[currentLevel];
-            lvl.drain = { x: p.x, y: p.y, w: 72, h: 30 };
-            setGridRect(p.x - 34, p.y - 15, 68, 48, EMPTY);
-            renderTerrainFull(lvl);
-            editorNote.textContent = 'Logar yerleştirildi.';
-          } else if (selectedObject === 'mouse') {
-            LEVELS[currentLevel].mousePos = { x: p.x, y: p.y };
-          } else if (selectedObject === 'cheese') {
-            const lvl = LEVELS[currentLevel];
-            if (lvl.cheeses.length >= 3) {
-              editorNote.textContent = 'Bu bölümde en fazla 3 peynir olabilir.';
-            } else {
-              lvl.cheeses.push({ x: p.x, y: p.y });
-              cheeses.push({ x: p.x, y: p.y, r: 17, fill: 0, need: Math.round(12 * WS), collected: false, bob: Math.random() * Math.PI * 2 });
-              updateHUD();
-            }
-          } else if (selectedObject === 'poison') {
-            addPoisonPool(p.x, p.y);
-          } else if (selectedObject === 'sensor' || selectedObject === 'wall') {
-            const obj = { id: nextEditorObjectId++, type: selectedObject, x: p.x, y: p.y, open: false };
-            if (selectedObject === 'wall') {
-              const sensor = [...editorObjects].reverse().find(o => o.type === 'sensor' && !editorObjects.some(w => w.type === 'wall' && w.linkId === o.id));
-              if (sensor) obj.linkId = sensor.id;
-            }
-            editorObjects.push(obj);
-          } else if (selectedObject === 'movingWall') {
-            editorObjects.push({ id: nextEditorObjectId++, type: 'movingWall', x: p.x, y: p.y, baseX: p.x, range: 48, speed: 42, direction: 1 });
-          } else if (selectedObject === 'sponge') {
-            editorObjects.push({ id: nextEditorObjectId++, type: 'sponge', x: p.x, y: p.y, w: 20, h: 14, baseW: 20, baseH: 14, absorbed: 0, growDirX: 0, growDirY: 0, capacity: 500 });
-          } else if (selectedObject === 'pipeInlet') {
-            editorObjects.push({ id: nextEditorObjectId++, type: 'pipeInlet', x: p.x, y: p.y });
-          } else if (selectedObject === 'pipeOutlet') {
-            const obj = { id: nextEditorObjectId++, type: 'pipeOutlet', x: p.x, y: p.y };
-            const input = [...editorObjects].reverse().find(o => o.type === 'pipeInlet' && !editorObjects.some(v => v.type === 'pipeOutlet' && v.linkId === o.id));
-            if (input) obj.linkId = input.id;
-            editorObjects.push(obj);
-          }
-          return;
-        }
         if (!started || won) return;
         ensureAudio();
         digPointer = e.pointerId;
@@ -2988,14 +2367,6 @@
       });
 
       canvas.addEventListener('pointermove', (e) => {
-        if (editorMode && editorPaintPointer === e.pointerId) {
-          editorPaintAt(toLogical(e));
-          return;
-        }
-        if (editorMode && editorDragPointer === e.pointerId && editorDragEntity) {
-          moveEditorEntity(editorDragEntity, toLogical(e));
-          return;
-        }
         if (!started || won || digPointer !== e.pointerId) return;
         const p = toLogical(e);
         if (lastDigPos) carveLine(lastDigPos, p);
@@ -3008,129 +2379,11 @@
           digPointer = null;
           lastDigPos = null;
         }
-        if (editorPaintPointer === e.pointerId) editorPaintPointer = null;
-        if (editorDragPointer === e.pointerId) {
-          editorDragPointer = null;
-          editorDragEntity = null;
-          renderTerrainFull(LEVELS[currentLevel]);
-        }
       }
       canvas.addEventListener('pointerup', stopDig);
       canvas.addEventListener('pointercancel', stopDig);
 
-      // Bölüm düzenleyicisi: nesneler bu cihazda saklanır.
-      editorToggleBtn.addEventListener('click', () => {
-        editorMode = !editorMode;
-        editorTestMode = false;
-        editorPanel.classList.toggle('visible', editorMode);
-        editorToggleBtn.textContent = editorMode ? 'Düzenlemeyi kapat' : 'Düzenle';
-        started = !editorMode;
-        editorNote.textContent = editorMode ? 'Nesne seçip oyun alanına dokunarak yerleştir. Sensör ve duvarı sırayla yerleştir; otomatik eşleşir.' : 'Oyun modu.';
-      });
-      editorPanel.querySelectorAll('[data-object]').forEach(btn => btn.addEventListener('click', () => {
-        selectedObject = btn.dataset.object;
-        editorPanel.querySelectorAll('[data-object]').forEach(b => b.classList.toggle('selected', b === btn));
-        const hints = {
-          dig: 'Toprağı sürükleyerek kaz. Oyun fiziği aynı kalır.',
-          rock: 'Sürükleyerek kırılmaz kaya boya; kaya toprağın üstüne yerleşir.',
-          eraseRock: 'Kayanın köşelerini ve kenarlarını silerek doğal şekil ver.',
-          source: 'Su kaynağını yerleştir; testte buradan su akacak.',
-          poison: 'Önce kazılmış boşluk oluştur, sonra zehirli sıvıyı o boşluğa bırak.',
-          drain: 'Logarı yerleştir. Zehirli su logara ulaşırsa bölüm kaybedilir.',
-          mouse: 'Fareyi haritanın istediğin yerine yerleştir.',
-          cheese: 'Haritaya en fazla üç peynir yerleştir.',
-          move: 'Bir nesneye dokunup sürükleyerek taşı.',
-          delete: 'Silmek istediğin nesneye dokun.',
-          sponge: 'Sünger suyun temas ettiği yönde, su miktarı kadar büyür.'
-        };
-        editorNote.textContent = hints[selectedObject] || 'Nesneyi haritaya dokunarak yerleştir.';
-      }));
-      editorSaveBtn.addEventListener('click', saveEditorLevel);
-      editorClearBtn.addEventListener('click', () => {
-        const lvl = LEVELS[currentLevel];
-        grid.fill(DIRT);
-        editorObjects = [];
-        particles = [];
-        inletSpawned = [];
-        spawnAccum = 0;
-        lvl.inlets = [];
-        lvl.drain = { x: -100, y: -100, w: 72, h: 30 };
-        lvl.mousePos = { x: -100, y: -100 };
-        lvl.cheeses = [];
-        lvl.rocks = [];
-        lvl.preCarve = [];
-        cheeses = [];
-        localStorage.removeItem('peynirYolu.editorPoison.' + currentLevel);
-        renderTerrainFull(lvl);
-        updateHUD();
-        editorNote.textContent = 'Harita sıfırlandı: tamamen toprak ve boş.';
-      });
-      editorTestBtn.addEventListener('click', () => {
-        saveEditorLevel();
-        const lvl = LEVELS[currentLevel];
-        if (!lvl.inlets.length || lvl.drain.x < 0 || lvl.mousePos.x < 0 || lvl.cheeses.length !== 3) {
-          editorNote.textContent = 'Test için en az bir su kaynağı, logar, fare ve tam 3 peynir yerleştir.';
-          return;
-        }
-        editorTestMode = true; editorMode = false; editorPanel.classList.remove('visible');
-        editorToggleBtn.textContent = 'Düzenle'; started = true; won = false;
-        editorNote.textContent = 'Test modu: su kaynağını ve kazdığın yolları dene.';
-      });
-
       // Butonlar
-      menuBtn.addEventListener('click', () => {
-        started = false;
-        editorMode = false;
-        editorTestMode = false;
-        editorPanel.classList.remove('visible');
-        editorToggleBtn.textContent = 'Düzenle';
-        winOverlay.classList.add('hidden');
-        levelSelectOverlay.classList.add('hidden');
-        startOverlay.classList.remove('hidden');
-      });
-
-      function renderMenuLevelList() {
-        menuLevelList.innerHTML = '';
-        LEVELS.forEach((lvl, i) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = String(i + 1);
-          b.title = lvl.name;
-          b.classList.toggle('active', i === currentLevel);
-          b.addEventListener('click', () => {
-            levelSelectOverlay.classList.add('hidden');
-            startOverlay.classList.add('hidden');
-            started = true;
-            loadLevel(i);
-          });
-          menuLevelList.appendChild(b);
-        });
-      }
-      levelSelectBtn.addEventListener('click', () => {
-        renderMenuLevelList();
-        startOverlay.classList.add('hidden');
-        levelSelectOverlay.classList.remove('hidden');
-      });
-      levelSelectBackBtn.addEventListener('click', () => {
-        levelSelectOverlay.classList.add('hidden');
-        startOverlay.classList.remove('hidden');
-      });
-
-      document.getElementById('editorStartBtn').addEventListener('click', () => {
-        startOverlay.classList.add('hidden');
-        if (currentLevel < 3) {
-          createNewLevel();
-          return;
-        }
-        editorMode = true;
-        editorTestMode = false;
-        editorPanel.classList.add('visible');
-        editorToggleBtn.textContent = 'Düzenlemeyi kapat';
-        started = false;
-      });
-
-      editorNewLevelBtn.addEventListener('click', createNewLevel);
-
       playBtn.addEventListener('click', () => {
         ensureAudio();
         started = true;
@@ -3139,23 +2392,20 @@
 
       resetBtn.addEventListener('click', () => loadLevel(currentLevel));
       replayBtn.addEventListener('click', () => loadLevel(currentLevel));
-      nextBtn.addEventListener('click', () => {
-        if (failed) {
-          winOverlay.classList.add('hidden');
-          startOverlay.classList.remove('hidden');
-          started = false;
-          failed = false;
-        } else {
-          loadLevel(currentLevel + 1);
-        }
-      });
+      nextBtn.addEventListener('click', () => loadLevel(currentLevel + 1));
 
       muteBtn.addEventListener('click', () => {
         muted = !muted;
         muteBtn.textContent = muted ? 'Ses: Kapalı' : 'Ses: Açık';
       });
 
-
+      lvlButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          started = true;
+          startOverlay.classList.add('hidden');
+          loadLevel(Number(btn.dataset.lvl) || 0);
+        });
+      });
 
       function setupCanvasResolution() {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -3198,7 +2448,6 @@
       }
 
       window.addEventListener('load', () => {
-        renderLevelButtons();
         setupCanvasResolution();
         fitMobileCanvas();
         buildBackground();
