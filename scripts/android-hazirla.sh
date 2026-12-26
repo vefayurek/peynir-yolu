@@ -40,4 +40,17 @@ open(p, 'w', encoding='utf-8').write(s)
 print('dikey ekran ayari eklendi')
 PY
 
+# 5) Titreşim izni (navigator.vibrate Android'de bu izin olmadan çalışmaz)
+python3 - "$APP/AndroidManifest.xml" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p, encoding='utf-8').read()
+izin = '<uses-permission android:name="android.permission.VIBRATE" />'
+if 'android.permission.VIBRATE' not in s:
+    assert '<application' in s, 'application etiketi bulunamadi'
+    s = s.replace('<application', izin + '\n    <application', 1)
+open(p, 'w', encoding='utf-8').write(s)
+print('titresim izni eklendi')
+PY
+
 echo "Android projesi hazir."
