@@ -257,37 +257,67 @@
       display: none;
       flex-direction: column;
       gap: 5px;
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-      background: linear-gradient(0deg, #46291a, #6a432a);
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: linear-gradient(0deg, #46291a, #5e3a25);
       border-top: 3px solid var(--ink);
       flex-shrink: 0;
-      max-height: 44vh;
+      max-height: 46vh;
       overflow-y: auto;
-    }
-    .ed-row {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      flex-wrap: wrap;
-      flex-shrink: 0;
       color: #f3d9b4;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
+      font-size: 12px;
+      font-weight: 700;
+      scrollbar-width: thin;
     }
-    .ed-panel .lvl-btn { padding: 3px 6px 2px; font-size: 12px; }
-    .ed-row select {
-      background: #3a2314;
-      color: #f3d9b4;
-      border: 2px solid var(--ink);
-      border-radius: 8px;
-      font-size: 11px;
-      font-weight: 800;
-      padding: 3px 4px;
+    .ed-title { font-size: 14px; font-weight: 900; color: #ffe9a8; display: flex; justify-content: space-between; align-items: baseline; }
+    .ed-title span { font-size: 11px; color: #cfae82; font-family: monospace; }
+    .ed-msg { font-size: 11px; font-weight: 800; color: #ffe9a8; min-height: 28px; line-height: 1.25; }
+    .ed-h { font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: #cfae82; margin-top: 4px; }
+    .ed-bar { display: flex; gap: 4px; flex-wrap: wrap; }
+    .ed-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .ed-tool, .ed-btn {
+      font: inherit; font-size: 12px; font-weight: 800; color: #f3d9b4; background: #3a2314;
+      border: 2px solid var(--ink); border-radius: 8px; padding: 5px 6px; cursor: pointer; position: relative; text-align: center;
     }
-    .ed-row input[type=range] { width: 90px; }
-    .ed-row.ed-off { opacity: 0.35; pointer-events: none; }
-    .ed-msg { font-size: 11px; font-weight: 800; color: #ffe9a8; min-height: 14px; }
+    .ed-tool i { position: absolute; right: 4px; top: 1px; font-size: 8px; font-style: normal; opacity: 0.55; }
+    .ed-tool:hover, .ed-btn:hover { background: #55341e; }
+    .ed-tool.active { background: #ffd34d; color: #3a1d08; border-color: #7a3b08; }
+    .ed-btn.pri { background: #4f9b45; border-color: #1f4a1c; color: #fff; }
+    .ed-btn.dng { background: #8a2f26; color: #fff; }
+    .ed-box { display: flex; flex-direction: column; gap: 5px; background: rgba(0,0,0,0.18); border-radius: 8px; padding: 6px; }
+    .ed-line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .ed-line > span { min-width: 38px; }
+    .ed-line input[type=range] { flex: 1; min-width: 80px; }
+    .ed-line input[type=text], .ed-line input[type=number], .ed-grid2 input, .ed-box select, .ed-line select {
+      background: #2b1a0f; color: #f3d9b4; border: 2px solid var(--ink); border-radius: 6px; font: inherit; font-size: 12px; padding: 3px 5px; min-width: 0;
+    }
+    .ed-line input[type=text] { flex: 1; }
+    .ed-line input[type=number] { width: 64px; }
+    .ed-line select { flex: 1; }
+    .ed-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .ed-grid2 label { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: #cfae82; }
+    .ed-grid2 input { width: 100%; }
+    .ed-sel { font-size: 13px; font-weight: 900; color: #ffd34d; }
+    .ed-dim { color: #b99668; font-size: 11px; }
+    .ed-off { opacity: 0.35; pointer-events: none; }
+    .ed-keys { font-size: 10px; color: #cfae82; line-height: 1.5; }
+    .ed-keys summary { cursor: pointer; font-weight: 900; }
+
+    /* PC: tuval solda büyük, panel sağda */
+    @media (min-width: 900px) and (min-height: 600px) {
+      body.ed-on .app { padding: 0; gap: 0; }
+      body.ed-on .frame {
+        max-width: none; max-height: none; height: 100%; width: 100%;
+        border: 0; border-radius: 0; box-shadow: none;
+        display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr);
+      }
+      body.ed-on .hud { grid-column: 1 / -1; grid-row: 1; }
+      body.ed-on .meter-bar { display: none; }
+      body.ed-on .canvas-wrap { grid-column: 1; grid-row: 2; }
+      body.ed-on .ed-panel {
+        grid-column: 2; grid-row: 2; max-height: none; border-top: 0; border-left: 3px solid var(--ink); overflow-y: auto;
+      }
+      body.ed-on .ed-tools { grid-template-columns: repeat(4, 1fr); }
+    }
 
     /* Overlay */
     .overlay {
@@ -918,9 +948,10 @@
       // ===== BÖLÜM EDİTÖRÜ: veri =====
       const ED_KEY = 'peynir_custom_v1';
       const ED_COLORS = ['red', 'blue', 'green', 'purple', 'pink'];
+      const ED_KINDS = { inlet: 1, drain: 1, mouse: 1, cheese: 1, carve: 1, fill: 1, room: 1, rock: 1, lava: 1, algae: 1, sponge: 1, toxic: 1, door: 1, button: 1, pipe: 1, tap: 1, fan: 1, bomb: 1 };
       function edDefaultDoc() {
         return {
-          name: 'Özel Bölüm', water: 300, target: 70,
+          name: 'Özel Bölüm', water: 300, target: 70, ground: null,
           items: [
             { k: 'inlet', x: 180, y: 48 }, { k: 'drain', x: 180, y: 542 }, { k: 'mouse', x: 272, y: 548 }
           ]
@@ -931,8 +962,10 @@
           name: doc.name || 'Özel Bölüm', custom: true,
           inlets: [], drain: { x: 180, y: 542, w: 72, h: 30 }, mousePos: { x: 272, y: 548 },
           targetCount: doc.target, rocks: [], cheeses: [], preCarve: [], sponges: [], toxics: [],
-          doors: [], buttons: [], pipes: [], taps: []
+          doors: [], buttons: [], pipes: [], taps: [], lavas: [], algae: [], fans: [], bombs: []
         };
+        if (doc.ground) lvl.ground = doc.ground;
+        const rot = (o, it) => { if (it.rot) o.rot = it.rot; return o; };
         for (const it of doc.items) {
           switch (it.k) {
             case 'inlet': lvl.inlets = [{ x: it.x, y: 48, prefill: 110, maxCount: doc.water }]; break;
@@ -942,7 +975,17 @@
             case 'carve': lvl.preCarve.push({ x: it.x, y: it.y, r: it.r }); break;
             case 'fill': lvl.preCarve.push({ x: it.x, y: it.y, r: it.r, fill: true }); break;
             case 'room': lvl.preCarve.push({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h }); break;
-            case 'rock': lvl.rocks.push({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h }); break;
+            case 'rock': lvl.rocks.push(rot({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h }, it)); break;
+            case 'lava': lvl.lavas.push(rot({ x: it.x, y: it.y, w: it.w, h: it.h }, it)); break;
+            case 'algae': lvl.algae.push(rot({ x: it.x, y: it.y, w: it.w, h: it.h }, it)); break;
+            case 'fan':
+              lvl.fans.push({ x: it.x, y: it.y, w: it.w, h: it.h, dir: it.dir || 'right', power: it.power || 2 });
+              lvl.preCarve.push({ type: 'rect', x: it.x, y: it.y, w: it.w, h: it.h });
+              break;
+            case 'bomb':
+              lvl.bombs.push({ x: it.x, y: it.y });
+              lvl.preCarve.push({ x: it.x, y: it.y, r: 15 });
+              break;
             case 'sponge':
               if (it.nest) lvl.sponges = lvl.sponges.concat(nest(it.x, it.y, it.r, Math.round(it.r * 0.58)));
               else lvl.sponges.push(it.inner ? { x: it.x, y: it.y, r: it.r, inner: it.inner } : { x: it.x, y: it.y, r: it.r });
@@ -973,20 +1016,20 @@
       }
       function edClean(d) {
         if (!d || !Array.isArray(d.items)) return null;
-        const ok = { inlet: 1, drain: 1, mouse: 1, cheese: 1, carve: 1, fill: 1, room: 1, rock: 1, sponge: 1, toxic: 1, door: 1, button: 1, pipe: 1, tap: 1 };
         const n = (v) => (Number.isFinite(+v) ? +v : 0);
         const out = {
           name: String(d.name || 'Özel Bölüm').slice(0, 24),
           water: Math.max(60, Math.min(900, n(d.water) || 300)),
           target: Math.max(10, Math.min(400, n(d.target) || 70)),
+          ground: (typeof d.ground === 'string' && /^[0-9,]{1,400000}$/.test(d.ground)) ? d.ground : null,
           items: []
         };
         let cheeses = 0;
-        for (const it of d.items.slice(0, 700)) {
-          if (!it || !ok[it.k]) continue;
+        for (const it of d.items.slice(0, 900)) {
+          if (!it || !ED_KINDS[it.k]) continue;
           if (it.k === 'cheese' && ++cheeses > 3) continue;
           const o = { k: it.k };
-          for (const f of ['x', 'y', 'w', 'h', 'r', 'inner', 'inX', 'inY']) if (it[f] !== undefined) o[f] = n(it[f]);
+          for (const f of ['x', 'y', 'w', 'h', 'r', 'inner', 'inX', 'inY', 'rot', 'power']) if (it[f] !== undefined) o[f] = n(it[f]);
           if (it.nest) o.nest = true;
           if (ED_COLORS.indexOf(it.color) >= 0) o.color = it.color;
           if (['up', 'down', 'left', 'right'].indexOf(it.dir) >= 0) o.dir = it.dir;
@@ -998,6 +1041,7 @@
         }
         return out;
       }
+      // Bir bölümü (level) editör belgesine çevir. Zemin sonradan edEnsureGround ile okunur.
       function edFromLevel(l) {
         const it = [];
         const inl = l.inlets[0];
@@ -1010,16 +1054,22 @@
           else if (c.fill) it.push({ k: 'fill', x: c.x, y: c.y, r: c.r });
           else if (!(c.x === inl.x && c.y === 102) && !(c.x === l.mousePos.x && c.y === l.mousePos.y)) it.push({ k: 'carve', x: c.x, y: c.y, r: c.r });
         });
-        (l.rocks || []).forEach((c) => it.push({ k: 'rock', x: c.x, y: c.y, w: c.w, h: c.h }));
+        (l.rocks || []).forEach((c) => it.push({ k: 'rock', x: c.x, y: c.y, w: c.w, h: c.h, rot: c.rot || 0 }));
+        (l.lavas || []).forEach((c) => it.push({ k: 'lava', x: c.x, y: c.y, w: c.w, h: c.h, rot: c.rot || 0 }));
+        (l.algae || []).forEach((c) => it.push({ k: 'algae', x: c.x, y: c.y, w: c.w, h: c.h, rot: c.rot || 0 }));
+        (l.fans || []).forEach((c) => it.push({ k: 'fan', x: c.x, y: c.y, w: c.w, h: c.h, dir: c.dir, power: c.power }));
+        (l.bombs || []).forEach((c) => it.push({ k: 'bomb', x: c.x, y: c.y }));
         (l.sponges || []).forEach((s) => it.push(s.inner ? { k: 'sponge', x: s.x, y: s.y, r: s.r, inner: s.inner } : { k: 'sponge', x: s.x, y: s.y, r: s.r }));
         (l.toxics || []).forEach((t) => it.push(t.type === 'rect' ? { k: 'toxic', x: t.x, y: t.y, w: t.w, h: t.h } : { k: 'toxic', x: t.x, y: t.y, r: t.r }));
         (l.doors || []).forEach((d) => it.push({ k: 'door', x: d.x, y: d.y, w: d.w, h: d.h, color: d.color, dir: d.slide }));
         (l.buttons || []).forEach((b) => it.push({ k: 'button', x: b.x + b.w / 2, y: b.y + b.h, color: b.color }));
         (l.pipes || []).forEach((p) => it.push({ k: 'pipe', inX: p.inX, inY: p.inY, x: p.out.x, y: p.out.y, dir: p.out.dir, color: p.color }));
         (l.taps || []).forEach((t) => it.push({ k: 'tap', x: t.x, y: t.y, dir: t.dir, color: t.color }));
-        return edClean({
+        const d = edClean({
           name: 'Kopya: ' + l.name, water: Math.round(inl.maxCount / WS), target: Math.round(l.targetCount / WS), items: it
         });
+        d.ground = l.ground || null;
+        return d;
       }
       function edLoadSaved() {
         try {
@@ -1322,8 +1372,9 @@
         // 4) kayalar
         const lvl = LEVELS[currentLevel];
         for (const rk of lvl.rocks) {
-          if (rk.x < x1 + 3 && rk.x + rk.w > x0 - 3 && rk.y < y1 + 3 && rk.y + rk.h > y0 - 3) {
-            drawRockRect(rk.x, rk.y, rk.w, rk.h);
+          const rb = rotBounds(rk);
+          if (rb.x0 < x1 + 3 && rb.x1 > x0 - 3 && rb.y0 < y1 + 3 && rb.y1 > y0 - 3) {
+            drawRockAny(rk);
           }
         }
         tCtx.restore();
@@ -1363,6 +1414,7 @@
         // Gider ağzı
         const d = lvl.drain;
         maskRoundRect(d.x - d.w / 2, d.y - d.h / 2, d.w, d.h + 18, 8);
+        if (lvl.ground) maskFromGrid();
         maskSpecials(lvl);
         tDirty = null;
         recomposeTerrain(0, 0, W, H);
@@ -2399,6 +2451,388 @@
         for (const d of doorsRT) drawDoor(d);
       }
 
+      // ===== EK MEKANİKLER: lav, yosun, fan, bomba, buhar, dönük kaya, bitmap zemin =====
+      const LAVA = 7;    // lav / sıcak taş: değen su buharlaşır
+      const ALGAE = 8;   // arıtıcı yosun: değen zehirli su temizlenir
+      let lavasRT = [];
+      let algaeRT = [];
+      let fansRT = [];
+      let bombsRT = [];
+      let steams = [];
+
+      // Zemin bitmap'i: koşu uzunluğu kodu. İlk sayı toprak, sonra boşluk, sonra toprak...
+      function encodeGround(arr) {
+        const runs = [];
+        let v = 1;
+        let n = 0;
+        for (let i = 0; i < arr.length; i++) {
+          if (arr[i] === v) n++;
+          else { runs.push(n); v = arr[i] ? 1 : 0; n = 1; }
+        }
+        runs.push(n);
+        return runs.join(',');
+      }
+      function decodeGround(str, arr) {
+        let i = 0;
+        let v = 1;
+        const parts = String(str).split(',');
+        for (let k = 0; k < parts.length; k++) {
+          const n = parseInt(parts[k], 10) || 0;
+          const val = v ? DIRT : EMPTY;
+          for (let q = 0; q < n && i < arr.length; q++) arr[i++] = val;
+          v ^= 1;
+        }
+        while (i < arr.length) arr[i++] = DIRT;
+      }
+
+      // Dönük dikdörtgeni ızgaraya yaz (merkez etrafında rot radyan)
+      function setGridRotRect(x, y, w, h, rot, val) {
+        if (!rot) { setGridRect(x, y, w, h, val); return; }
+        const cx = x + w / 2;
+        const cy = y + h / 2;
+        const c = Math.cos(rot);
+        const s = Math.sin(rot);
+        const R = Math.hypot(w, h) / 2 + CELL * 2;
+        const minGX = Math.max(0, Math.floor((cx - R) / CELL));
+        const maxGX = Math.min(GW - 1, Math.ceil((cx + R) / CELL));
+        const minGY = Math.max(0, Math.floor((cy - R) / CELL));
+        const maxGY = Math.min(GH - 1, Math.ceil((cy + R) / CELL));
+        for (let gy = minGY; gy <= maxGY; gy++) {
+          for (let gx = minGX; gx <= maxGX; gx++) {
+            const dx = gx * CELL - cx;
+            const dy = gy * CELL - cy;
+            const lx = dx * c + dy * s;
+            const ly = -dx * s + dy * c;
+            if (Math.abs(lx) <= w / 2 && Math.abs(ly) <= h / 2) grid[gy * GW + gx] = val;
+          }
+        }
+      }
+      function rotBounds(o) {
+        if (!o.rot) return { x0: o.x, y0: o.y, x1: o.x + o.w, y1: o.y + o.h };
+        const cx = o.x + o.w / 2;
+        const cy = o.y + o.h / 2;
+        const R = Math.hypot(o.w, o.h) / 2;
+        return { x0: cx - R, y0: cy - R, x1: cx + R, y1: cy + R };
+      }
+      function drawRockAny(rk) {
+        if (!rk.rot) { drawRockRect(rk.x, rk.y, rk.w, rk.h); return; }
+        tCtx.save();
+        tCtx.translate(rk.x + rk.w / 2, rk.y + rk.h / 2);
+        tCtx.rotate(rk.rot);
+        drawRockRect(-rk.w / 2, -rk.h / 2, rk.w, rk.h);
+        tCtx.restore();
+      }
+
+      // Bitmap zeminden kazı maskesi (yumuşatılmış kenar)
+      const gmCanvas = document.createElement('canvas');
+      gmCanvas.width = GW;
+      gmCanvas.height = GH;
+      const gmCtx = gmCanvas.getContext('2d');
+      function maskFromGrid() {
+        const img = gmCtx.createImageData(GW, GH);
+        const d = img.data;
+        for (let i = 0; i < grid.length; i++) if (grid[i] === EMPTY) d[i * 4 + 3] = 255;
+        gmCtx.putImageData(img, 0, 0);
+        const targets = [bandCtx, darkCtx];
+        for (let t = 0; t < targets.length; t++) {
+          const c = targets[t];
+          c.save();
+          c.imageSmoothingEnabled = true;
+          try { c.filter = 'blur(' + (CELL * 0.4 * TS).toFixed(2) + 'px)'; } catch (e) { /* filtre yok */ }
+          c.drawImage(gmCanvas, 0, 0, GW, GH, 0, 0, W, H);
+          c.restore();
+        }
+      }
+
+      function initExtras(lvl) {
+        steams = [];
+        lavasRT = (lvl.lavas || []).map(function (o) { return { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0 }; });
+        lavasRT.forEach(function (o) { setGridRotRect(o.x, o.y, o.w, o.h, o.rot, LAVA); });
+        algaeRT = (lvl.algae || []).map(function (o) { return { x: o.x, y: o.y, w: o.w, h: o.h, rot: o.rot || 0 }; });
+        algaeRT.forEach(function (o) { setGridRotRect(o.x, o.y, o.w, o.h, o.rot, ALGAE); });
+        fansRT = (lvl.fans || []).map(function (f) { return { x: f.x, y: f.y, w: f.w, h: f.h, dir: f.dir || 'right', power: f.power || 2 }; });
+        fansRT.forEach(function (f) {
+          const hs = fanHousing(f);
+          setGridRect(hs.x, hs.y, hs.w, hs.h, PIPEBLK);
+        });
+        bombsRT = (lvl.bombs || []).map(function (b) { return { x: b.x, y: b.y, fuse: -1, done: false }; });
+      }
+      function fanHousing(f) {
+        const T = 12;
+        if (f.dir === 'right') return { x: f.x, y: f.y, w: T, h: f.h };
+        if (f.dir === 'left') return { x: f.x + f.w - T, y: f.y, w: T, h: f.h };
+        if (f.dir === 'down') return { x: f.x, y: f.y, w: f.w, h: T };
+        return { x: f.x, y: f.y + f.h - T, w: f.w, h: T };
+      }
+
+      function steamPuff(x, y) {
+        if (steams.length > 90) return;
+        steams.push({ x: x, y: y, vx: (Math.random() - 0.5) * 16, vy: -(28 + Math.random() * 28), life: 0.9, r: 3 + Math.random() * 3 });
+      }
+
+      function explodeBomb(b) {
+        b.done = true;
+        const R = 48;
+        digCells(b.x, b.y, R);
+        maskCircle(b.x, b.y, R);
+        markTerrainDirty(b.x - R - RIM_W - 4, b.y - R - RIM_W - 4, b.x + R + RIM_W + 4, b.y + R + RIM_W + 4);
+        for (let q = 0; q < 26; q++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 60 + Math.random() * 140;
+          crumbs.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: Math.random() * 3 + 1.5, life: 0.5 + Math.random() * 0.4 });
+        }
+        for (let q = 0; q < 12; q++) steamPuff(b.x + (Math.random() - 0.5) * 20, b.y + (Math.random() - 0.5) * 20);
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const dx = p.x - b.x;
+          const dy = p.y - b.y;
+          const d = Math.hypot(dx, dy);
+          if (d < R * 1.3 && d > 0.1) { p.vx += (dx / d) * 260; p.vy += (dy / d) * 260 - 80; }
+        }
+        tone(180, 40, 0.35, 'sawtooth', 0.12);
+        sfxDig();
+        buzz([50, 30, 80]);
+      }
+
+      function stepExtras(dt) {
+        // Buhar parçacıkları
+        for (let i = steams.length - 1; i >= 0; i--) {
+          const s = steams[i];
+          s.x += s.vx * dt;
+          s.y += s.vy * dt;
+          s.r += dt * 6;
+          s.life -= dt;
+          if (s.life <= 0) steams.splice(i, 1);
+        }
+        // Lav buharlaştırır, yosun zehri arıtır
+        if ((lavasRT.length || algaeRT.length) && particles.length) {
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            if (!p) continue;
+            let lava = false;
+            let alg = false;
+            for (let k = 0; k < 8; k++) {
+              const v = cellAtPx(p.x + PROBE[k][0], p.y + PROBE[k][1]);
+              if (v === LAVA) { lava = true; break; }
+              if (v === ALGAE) alg = true;
+            }
+            if (lava) {
+              particles.splice(i, 1);
+              if (Math.random() < 0.5) steamPuff(p.x, p.y);
+              if (Math.random() < 0.06) tone(900, 500, 0.08, 'sawtooth', 0.02);
+              continue;
+            }
+            if (alg && p.tox) p.tox = 0;
+          }
+        }
+        // Fan: bölgedeki damlalara rüzgar
+        for (let f = 0; f < fansRT.length; f++) {
+          const fn = fansRT[f];
+          const dx = fn.dir === 'right' ? 1 : fn.dir === 'left' ? -1 : 0;
+          const dy = fn.dir === 'down' ? 1 : fn.dir === 'up' ? -1 : 0;
+          const hs = fanHousing(fn);
+          const x0 = fn.x + (fn.dir === 'right' ? hs.w : 0);
+          const x1 = fn.x + fn.w - (fn.dir === 'left' ? hs.w : 0);
+          const y0 = fn.y + (fn.dir === 'down' ? hs.h : 0);
+          const y1 = fn.y + fn.h - (fn.dir === 'up' ? hs.h : 0);
+          const acc = 620 * fn.power * dt;
+          for (let i = 0; i < particles.length; i++) {
+            const p = particles[i];
+            if (p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1) { p.vx += dx * acc; p.vy += dy * acc; }
+          }
+        }
+        // Bomba: iki damla değince fitil yanar, patlayınca toprağı açar
+        for (let b = 0; b < bombsRT.length; b++) {
+          const bm = bombsRT[b];
+          if (bm.done) continue;
+          if (bm.fuse < 0) {
+            let n = 0;
+            for (let i = 0; i < particles.length && n < 2; i++) {
+              const p = particles[i];
+              if (Math.abs(p.x - bm.x) < 14 && Math.abs(p.y - bm.y) < 14) n++;
+            }
+            if (n >= 2) { bm.fuse = 0.75; tone(700, 1200, 0.5, 'square', 0.03); buzz(25); }
+          } else {
+            bm.fuse -= dt;
+            if (bm.fuse <= 0) explodeBomb(bm);
+          }
+        }
+      }
+
+      function drawRotBox(o, fn) {
+        ctx.save();
+        ctx.translate(o.x + o.w / 2, o.y + o.h / 2);
+        if (o.rot) ctx.rotate(o.rot);
+        fn(-o.w / 2, -o.h / 2, o.w, o.h);
+        ctx.restore();
+      }
+      function drawLava(o) {
+        drawRotBox(o, function (x, y, w, h) {
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 5);
+          ctx.strokeStyle = 'rgba(255,120,30,0.35)';
+          ctx.lineWidth = 8;
+          ctx.stroke();
+          const g = ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#ffe27a');
+          g.addColorStop(0.35, '#ff9a2a');
+          g.addColorStop(1, '#c2300b');
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          for (let i = 0; i < Math.max(3, Math.round(w / 12)); i++) {
+            const bx = x + ((i * 37 + animTime * 14) % (w + 20)) - 10;
+            const by = y + h * (0.25 + 0.5 * Math.abs(Math.sin(animTime * 1.3 + i * 1.7)));
+            ctx.fillStyle = 'rgba(255,240,170,0.55)';
+            ctx.beginPath();
+            ctx.ellipse(bx, by, 5 + (i % 3), 2.6, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.strokeStyle = '#4a1204';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 5);
+          ctx.stroke();
+        });
+      }
+      function drawAlgae(o) {
+        drawRotBox(o, function (x, y, w, h) {
+          const g = ctx.createLinearGradient(0, y, 0, y + h);
+          g.addColorStop(0, '#8cf08a');
+          g.addColorStop(1, '#1f9d4a');
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 6);
+          ctx.fillStyle = g;
+          ctx.fill();
+          ctx.save();
+          ctx.clip();
+          ctx.strokeStyle = 'rgba(10,80,35,0.55)';
+          ctx.lineWidth = 2;
+          for (let i = 0; i < Math.max(3, Math.round(w / 9)); i++) {
+            const bx = x + 4 + i * 9;
+            ctx.beginPath();
+            ctx.moveTo(bx, y + h);
+            ctx.quadraticCurveTo(bx + Math.sin(animTime * 2 + i) * 4, y + h * 0.5, bx + Math.sin(animTime * 2 + i * 1.3) * 3, y + 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.strokeStyle = '#0e3a1e';
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.roundRect(x, y, w, h, 6);
+          ctx.stroke();
+        });
+      }
+      function drawFan(f) {
+        const hs = fanHousing(f);
+        const dx = f.dir === 'right' ? 1 : f.dir === 'left' ? -1 : 0;
+        const dy = f.dir === 'down' ? 1 : f.dir === 'up' ? -1 : 0;
+        // rüzgar çizgileri
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.30)';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        const zx = f.x + (f.dir === 'right' ? hs.w : 0);
+        const zy = f.y + (f.dir === 'down' ? hs.h : 0);
+        const zw = f.w - (dx !== 0 ? hs.w : 0);
+        const zh = f.h - (dy !== 0 ? hs.h : 0);
+        const lanes = dx !== 0 ? Math.max(2, Math.floor(zh / 12)) : Math.max(2, Math.floor(zw / 12));
+        for (let l = 0; l < lanes; l++) {
+          const t = ((animTime * 0.9 * f.power + l * 0.37) % 1);
+          if (dx !== 0) {
+            const yy = zy + (l + 0.5) * (zh / lanes);
+            const len = zw * 0.3;
+            const xs = dx > 0 ? zx + t * (zw - len) : zx + zw - len - t * (zw - len);
+            ctx.beginPath(); ctx.moveTo(xs, yy); ctx.lineTo(xs + len, yy); ctx.stroke();
+          } else {
+            const xx = zx + (l + 0.5) * (zw / lanes);
+            const len = zh * 0.3;
+            const ys = dy > 0 ? zy + t * (zh - len) : zy + zh - len - t * (zh - len);
+            ctx.beginPath(); ctx.moveTo(xx, ys); ctx.lineTo(xx, ys + len); ctx.stroke();
+          }
+        }
+        ctx.restore();
+        // gövde
+        const g = ctx.createLinearGradient(hs.x, hs.y, hs.x + hs.w, hs.y + hs.h);
+        g.addColorStop(0, '#c9d1de');
+        g.addColorStop(1, '#4e586c');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#1f2633';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(hs.x, hs.y, hs.w, hs.h, 4);
+        ctx.fill();
+        ctx.stroke();
+        // pervane
+        const cx = hs.x + hs.w / 2;
+        const cy = hs.y + hs.h / 2;
+        const ang = animTime * 9 * f.power;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(ang);
+        ctx.fillStyle = '#2b3550';
+        const bl = Math.min(hs.w, hs.h) * 0.45;
+        for (let k = 0; k < 3; k++) {
+          ctx.rotate((Math.PI * 2) / 3);
+          ctx.beginPath();
+          ctx.ellipse(bl * 0.5, 0, bl * 0.5, 2.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        ctx.fillStyle = '#ffd34d';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      function drawBomb(b) {
+        if (b.done) return;
+        const shake = b.fuse >= 0 ? (Math.random() - 0.5) * 1.6 : 0;
+        ctx.save();
+        ctx.translate(b.x + shake, b.y + shake);
+        const flash = b.fuse >= 0 && Math.floor(animTime * 12) % 2 === 0;
+        ctx.fillStyle = flash ? '#7a1f1f' : '#222a3a';
+        ctx.strokeStyle = '#0b0f18';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 2, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(-3.5, -1.5, 3, 2, -0.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#d6b56a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(4, -6);
+        ctx.quadraticCurveTo(9, -12, 12, -10);
+        ctx.stroke();
+        ctx.fillStyle = b.fuse >= 0 ? '#ffe27a' : '#ff9a2a';
+        ctx.beginPath();
+        ctx.arc(12.5, -10.5, b.fuse >= 0 ? 3.6 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      function drawExtras() {
+        for (let i = 0; i < lavasRT.length; i++) drawLava(lavasRT[i]);
+        for (let i = 0; i < algaeRT.length; i++) drawAlgae(algaeRT[i]);
+        for (let i = 0; i < fansRT.length; i++) drawFan(fansRT[i]);
+        for (let i = 0; i < bombsRT.length; i++) drawBomb(bombsRT[i]);
+        for (let i = 0; i < steams.length; i++) {
+          const s = steams[i];
+          const a = Math.max(0, s.life / 0.9) * 0.5;
+          const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r);
+          g.addColorStop(0, 'rgba(255,255,255,' + a + ')');
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       function setGridCircle(cx, cy, radius, val, onlyDirt = false) {
         const minGX = Math.max(0, Math.floor((cx - radius) / CELL));
         const maxGX = Math.min(GW - 1, Math.ceil((cx + radius) / CELL));
@@ -2517,6 +2951,7 @@
 
         // Grid'i toprakla doldur
         grid.fill(DIRT);
+        if (lvl.ground) decodeGround(lvl.ground, grid);
 
         // Başlangıç boşlukları
         for (const c of lvl.preCarve) {
@@ -2537,9 +2972,10 @@
 
         // Kayaları yerleştir
         for (const rk of lvl.rocks) {
-          setGridRect(rk.x, rk.y, rk.w, rk.h, ROCK);
+          setGridRotRect(rk.x, rk.y, rk.w, rk.h, rk.rot || 0, ROCK);
         }
         initSpecials(lvl);
+        initExtras(lvl);
 
         // Peynirleri hazırla
         cheeses = lvl.cheeses.map(c => ({
@@ -2869,6 +3305,7 @@
           for (let s = 0; s < substeps; s++) waterSubstep(sdt);
         }
         stepSpecials(dt);
+        stepExtras(dt);
 
         // Peynir toplama ve gider emişi
         for (let i = particles.length - 1; i >= 0; i--) {
@@ -3573,6 +4010,7 @@
         flushTerrain();
         ctx.drawImage(terrainCanvas, 0, 0, W, H);
         drawSpecials();
+        drawExtras();
 
         // Üst su boruları (kısa ağız, suyu örtmez)
         drawInletPipes(lvl.inlets);
@@ -3756,124 +4194,175 @@
         });
       }
 
-      // ===== BÖLÜM EDİTÖRÜ: arayüz =====
+      // ===== BÖLÜM EDİTÖRÜ: arayüz (PC odaklı) =====
       const ED = {
-        on: false, play: false, doc: edDefaultDoc(), tool: 'carve', size: 26, color: 'blue', dir: 'down',
-        nestOn: true, hist: [], drag: null, pipeIn: null, prevLevel: 0, idx: -1, hover: null, dirty: false
+        on: false, play: false, doc: edDefaultDoc(), g: null, tool: 'select', sel: null, size: 22, brush: 'brush',
+        color: 'blue', dir: 'right', nestOn: true, snap: true, grid: false, back: true,
+        undo: [], redo: [], drag: null, hover: null, hoverIt: null, prevLevel: 0, idx: -1, dirty: false,
+        lastPaint: null, pipeIn: null, pend: false, lastRef: 0, props: null
       };
       const edPanel = document.getElementById('edPanel');
       const edBtn = document.getElementById('edBtn');
       const edFooter = document.querySelector('.footer');
-      const ED_TOOLS = [
-        ['carve', '⛏ Kaz'], ['fill', '🟫 Toprak'], ['room', '▭ Oda'], ['rock', '🪨 Kaya'], ['rockcut', '✂ Kaya kes'], ['sponge', '🧽 Sünger'], ['toxic', '☣ Zehir'],
-        ['cheese', '🧀 Peynir'], ['inlet', '🚰 Su girişi'], ['drain', '⬇ Gider'], ['mouse', '🐭 Fare'],
-        ['door', '🚪 Kapı'], ['button', '🔘 Sensör'], ['pipe', '➰ Boru'], ['tap', '🚿 Vana'], ['erase', '⌫ Sil']
+      const ED_GROUPS = [
+        ['Seçim', [['select', '↖ Seç / taşı', 'V']]],
+        ['Zemin', [['dig', '⛏ Kaz', 'B'], ['fillg', '🟫 Toprak', 'F']]],
+        ['Engeller', [['rock', '🪨 Kaya', 'K'], ['rockcut', '✂ Kaya kes', 'C'], ['lava', '🌋 Lav', 'L'], ['algae', '🌿 Yosun', 'Y']]],
+        ['Mekanikler', [['sponge', '🧽 Sünger', 'S'], ['toxic', '☣ Zehir', 'Z'], ['door', '🚪 Kapı', 'D'], ['button', '🔘 Sensör', 'N'],
+          ['pipe', '➰ Boru', 'P'], ['tap', '🚿 Vana', 'T'], ['fan', '🌀 Fan', 'A'], ['bomb', '💣 Bomba', 'O']]],
+        ['Hedefler', [['cheese', '🧀 Peynir', 'E'], ['inlet', '🚰 Su girişi', 'I'], ['drain', '⬇ Gider', 'G'], ['mouse', '🐭 Fare', 'M']]],
+        ['', [['erase', '⌫ Parça sil', 'X']]]
       ];
+      const ED_KEYS = {};
+      ED_GROUPS.forEach((g) => g[1].forEach((t) => { ED_KEYS[t[2].toLowerCase()] = t[0]; }));
       const ED_HINT = {
-        carve: 'Parmağınla sürükle: toprağı boşaltır. Boyutu yandan ayarla.',
-        fill: 'Parmağınla sürükle: boşluğu toprakla doldurur (kazdığını kapatır).',
-        rockcut: 'Sürükle: seçtiğin dikdörtgenin içindeki kaya parçasını keser, kayanın şeklini değiştirir.',
-        room: 'Sürükle: dikdörtgen boş oda açar.',
-        rock: 'Sürükle: kırılmaz kaya dikdörtgeni.',
-        sponge: 'Dokun: sünger koyar. "Yuva" açıksa ortası peynir cepli yuva olur.',
-        toxic: 'Dokun: yuvarlak zehir havuzu. Sürüklersen dikdörtgen havuz.',
-        cheese: 'Dokun: peynir koyar (en çok 3).',
-        inlet: 'Dokun: su borusunu bu yatay konuma taşır.',
-        drain: 'Dokun: giderin yerini belirler.',
-        mouse: 'Dokun: farenin yerini belirler.',
-        door: 'Sürükle: kapı. Yönü seç. Aynı renkli sensör açar.',
-        button: 'Dokun: su sensörü (zeminin üstüne). Aynı renkli kapıyı açar.',
-        pipe: 'Önce GİRİŞ (zeminin üstüne), sonra ÇIKIŞ noktasına dokun.',
-        tap: 'Dokun: vana koyar. Oyunda vanaya dokununca su verir.',
-        erase: 'Dokun: o noktadaki parçayı siler.'
+        select: 'Parçaya tıkla: seç. Sürükle: taşı. Köşe/kenar noktası: boyutlandır. Üstteki yuvarlak: döndür. R: 90° çevir, Q: yön değiştir, Ctrl+D: çoğalt, Delete: sil.',
+        dig: 'Sürükle: toprağı boşaltır. Shift: son noktadan düz çizgi. Fare tekerleği: fırça boyutu.',
+        fillg: 'Sürükle: boşluğu toprakla doldurur. Shift: düz çizgi. Fare tekerleği: boyut.',
+        rockcut: 'Sürükle: seçtiğin dikdörtgenin içindeki kaya parçasını keser (dönük olmayan kayalarda).',
+        rock: 'Tıkla: kaya koyar. Sürükle: boyutunu çizer. Sonra döndürebilirsin.',
+        lava: 'Tıkla veya sürükle: lav. Değen su buharlaşır.',
+        algae: 'Tıkla veya sürükle: yosun. Değen zehirli su temizlenir.',
+        sponge: 'Tıkla: sünger koyar (Yuva açıksa peynir cepli yuva olur). Tekerlek: boyut.',
+        toxic: 'Tıkla: yuvarlak zehir havuzu. Sürükle: dikdörtgen havuz.',
+        door: 'Tıkla veya sürükle: kapı. Aynı renkli sensör açar.',
+        button: 'Tıkla: su sensörü (zeminin üstüne). Aynı renkli kapıyı açar.',
+        pipe: 'Önce GİRİŞ noktasına, sonra ÇIKIŞ noktasına tıkla.',
+        tap: 'Tıkla: vana koyar. Oyunda vanaya dokununca su verir.',
+        fan: 'Tıkla veya sürükle: fan odası. Rüzgar yönüne doğru suyu iter.',
+        bomb: 'Tıkla: bomba. İki damla değince fitil yanar, patlayıp toprağı açar.',
+        cheese: 'Tıkla: peynir koyar (en çok 3).',
+        inlet: 'Tıkla: su borusunu bu yatay konuma taşır.',
+        drain: 'Tıkla: giderin yerini belirler.',
+        mouse: 'Tıkla: farenin yerini belirler.',
+        erase: 'Tıkla: o noktadaki parçayı siler.'
       };
+      const ED_DIRS = { door: ['up', 'left', 'right'], pipe: ['down', 'left', 'right'], tap: ['down', 'left', 'right'], fan: ['right', 'down', 'left', 'up'] };
+      const ED_DIRN = { up: 'Yukarı', down: 'Aşağı', left: 'Sol', right: 'Sağ' };
+      const ED_COLN = { red: 'Kırmızı', blue: 'Mavi', green: 'Yeşil', purple: 'Mor', pink: 'Pembe' };
+      const ED_SINGLE = { inlet: 1, drain: 1, mouse: 1 };
+
+      let toolsHtml = '';
+      ED_GROUPS.forEach((g) => {
+        if (g[0]) toolsHtml += '<div class="ed-h">' + g[0] + '</div>';
+        toolsHtml += '<div class="ed-tools">';
+        g[1].forEach((t) => { toolsHtml += '<button class="ed-tool" type="button" data-t="' + t[0] + '" title="Kısayol: ' + t[2] + '">' + t[1] + '<i>' + t[2] + '</i></button>'; });
+        toolsHtml += '</div>';
+      });
       edPanel.innerHTML =
+        '<div class="ed-title">✎ Bölüm Editörü <span id="edCoord"></span></div>' +
         '<div class="ed-msg" id="edMsg"></div>' +
-        '<div class="ed-row" id="edTools"></div>' +
-        '<div class="ed-row" id="edOpts">' +
-        '<span>Boyut</span><input type="range" id="edSize" min="8" max="70" value="26">' +
-        '<select id="edColor"><option value="red">Kırmızı</option><option value="blue" selected>Mavi</option><option value="green">Yeşil</option><option value="purple">Mor</option><option value="pink">Pembe</option></select>' +
-        '<select id="edDir"><option value="down">Yön: Aşağı</option><option value="up">Yön: Yukarı</option><option value="left">Yön: Sol</option><option value="right">Yön: Sağ</option></select>' +
-        '<label><input type="checkbox" id="edNest" checked> Yuva</label></div>' +
-        '<div class="ed-row" id="edAmt"><span>Su <b id="edWaterV"></b></span>' +
-        '<button class="lvl-btn" data-a="w-" type="button">−</button><button class="lvl-btn" data-a="w+" type="button">+</button>' +
-        '<span>Hedef <b id="edTargetV"></b></span>' +
-        '<button class="lvl-btn" data-a="t-" type="button">−</button><button class="lvl-btn" data-a="t+" type="button">+</button></div>' +
-        '<div class="ed-row" id="edAct">' +
-        '<button class="lvl-btn" data-a="undo" type="button">↶ Geri al</button>' +
-        '<button class="lvl-btn" data-a="play" type="button" id="edPlayBtn">▶ Dene</button>' +
-        '<button class="lvl-btn" data-a="save" type="button">💾 Kaydet</button>' +
-        '<button class="lvl-btn" data-a="clear" type="button">Boş sayfa</button>' +
-        '<button class="lvl-btn" data-a="exit" type="button">✕ Çık</button></div>' +
-        '<div class="ed-row" id="edEx"><span>Örnek:</span><select id="edSrc"></select>' +
-        '<button class="lvl-btn" data-a="copy" type="button">Örnek al</button></div>' +
-        '<div class="ed-row" id="edFile"><select id="edSaved"></select>' +
-        '<button class="lvl-btn" data-a="load" type="button">Aç</button>' +
-        '<button class="lvl-btn" data-a="del" type="button">Sil</button>' +
-        '<button class="lvl-btn" data-a="export" type="button">Dışa aktar</button>' +
-        '<button class="lvl-btn" data-a="import" type="button">İçe aktar</button></div>';
-      const edMsgEl = document.getElementById('edMsg');
-      const edToolsEl = document.getElementById('edTools');
+        '<div class="ed-bar">' +
+        '<button class="ed-btn" data-a="undo" type="button" title="Ctrl+Z">↶ Geri</button>' +
+        '<button class="ed-btn" data-a="redo" type="button" title="Ctrl+Y">↷ İleri</button>' +
+        '<button class="ed-btn pri" data-a="play" type="button" id="edPlayBtn" title="Boşluk">▶ Dene</button>' +
+        '<button class="ed-btn" data-a="save" type="button" title="Ctrl+S">💾 Kaydet</button>' +
+        '<button class="ed-btn" data-a="exit" type="button">✕ Çık</button></div>' +
+        '<div id="edEditArea">' + toolsHtml +
+        '<div class="ed-h">Araç ayarı</div>' +
+        '<div class="ed-box" id="edOpts">' +
+        '<div class="ed-line" id="edOptSize"><span>Boyut</span><input type="range" id="edSize" min="4" max="80" value="22"><b id="edSizeV">22</b></div>' +
+        '<div class="ed-line" id="edOptBrush"><span>Şekil</span><select id="edBrush"><option value="brush">Fırça (yuvarlak)</option><option value="rect">Dikdörtgen</option><option value="ellipse">Daire / elips</option></select></div>' +
+        '<div class="ed-line" id="edOptColor"><span>Renk</span><select id="edColor"></select></div>' +
+        '<div class="ed-line" id="edOptDir"><span>Yön</span><select id="edDir"></select></div>' +
+        '<div class="ed-line" id="edOptNest"><label><input type="checkbox" id="edNest" checked> Peynir yuvası</label></div>' +
+        '<div class="ed-line"><label><input type="checkbox" id="edSnap" checked> Izgaraya yapış (Alt: geçici kapat)</label></div>' +
+        '<div class="ed-line"><label><input type="checkbox" id="edGrid"> Izgarayı göster</label></div>' +
+        '<div class="ed-line"><label><input type="checkbox" id="edBack" checked> Koyunca Seç aracına dön</label></div>' +
+        '</div>' +
+        '<div class="ed-h">Seçili parça</div>' +
+        '<div class="ed-box" id="edProps"><div class="ed-dim">Hiçbir şey seçili değil. "Seç" aracıyla bir parçaya tıkla.</div></div>' +
+        '<div class="ed-h">Bölüm</div>' +
+        '<div class="ed-box">' +
+        '<div class="ed-line"><span>Ad</span><input type="text" id="edName" maxlength="24"></div>' +
+        '<div class="ed-line"><span>Su</span><input type="number" id="edWater" min="60" max="900" step="30"><span>Hedef</span><input type="number" id="edTarget" min="10" max="400" step="5"></div>' +
+        '</div>' +
+        '</div>' +
+        '<div class="ed-h">Dosya</div>' +
+        '<div class="ed-box">' +
+        '<div class="ed-line"><select id="edSrc"></select><button class="ed-btn" data-a="copy" type="button">Örnek al</button></div>' +
+        '<div class="ed-line"><button class="ed-btn" data-a="clear" type="button">Boş sayfa</button></div>' +
+        '<div class="ed-line"><select id="edSaved"></select><button class="ed-btn" data-a="load" type="button">Aç</button><button class="ed-btn" data-a="del" type="button">Sil</button></div>' +
+        '<div class="ed-line"><button class="ed-btn" data-a="export" type="button">Dışa aktar</button><button class="ed-btn" data-a="import" type="button">İçe aktar</button></div>' +
+        '</div>' +
+        '<details class="ed-keys"><summary>Klavye kısayolları</summary>' +
+        'V Seç · B Kaz · F Toprak · K Kaya · C Kaya kes · L Lav · Y Yosun · S Sünger · Z Zehir · D Kapı · N Sensör · P Boru · T Vana · A Fan · O Bomba · E Peynir · I Giriş · G Gider · M Fare · X Sil<br>' +
+        'Ctrl+Z geri · Ctrl+Y ileri · Ctrl+D çoğalt · Delete sil · Oklar 1px (Shift 10px) · R 90° çevir · Q yön değiştir · Esc bırak · [ ] fırça boyutu · Boşluk dene/düzenle · Ctrl+S kaydet · Alt: yapışmayı kapat · Shift: düz çizgi / 5° yerine 15° döndür' +
+        '</details>';
+
+      const $ = (id) => document.getElementById(id);
+      const edMsgEl = $('edMsg');
       let edMsgTimer = 0;
       function edMsg(t, keep) {
         edMsgEl.textContent = t;
         clearTimeout(edMsgTimer);
-        if (!keep) edMsgTimer = setTimeout(() => { edMsgEl.textContent = ED_HINT[ED.tool] || ''; }, 3200);
+        if (!keep) edMsgTimer = setTimeout(() => { edMsgEl.textContent = ED_HINT[ED.tool] || ''; }, 3600);
       }
-      ED_TOOLS.forEach((t) => {
-        const b = document.createElement('button');
-        b.className = 'lvl-btn' + (t[0] === ED.tool ? ' active' : '');
-        b.type = 'button';
-        b.dataset.t = t[0];
-        b.textContent = t[1];
-        edToolsEl.appendChild(b);
-      });
-      function edSyncUI() {
-        edToolsEl.querySelectorAll('.lvl-btn').forEach((b) => b.classList.toggle('active', b.dataset.t === ED.tool));
-        document.getElementById('edWaterV').textContent = ED.doc.water;
-        document.getElementById('edTargetV').textContent = ED.doc.target;
-        document.getElementById('edPlayBtn').textContent = ED.play ? '✎ Düzenle' : '▶ Dene';
-        ['edTools', 'edOpts', 'edAmt'].forEach((id) => document.getElementById(id).classList.toggle('ed-off', ED.play));
-        const src = document.getElementById('edSrc');
-        const prevSrc = src.value;
-        src.innerHTML = '';
-        LEVELS.forEach((l, i) => {
-          if (i === ED.idx) return;
-          const o = document.createElement('option');
-          o.value = String(i);
-          o.textContent = (i + 1) + '. ' + l.name;
-          src.appendChild(o);
-        });
-        if (prevSrc) src.value = prevSrc;
-        const sel = document.getElementById('edSaved');
-        sel.innerHTML = '';
-        if (!edSaved.length) {
-          const o = document.createElement('option');
-          o.textContent = 'Kayıtlı bölüm yok';
-          o.value = '-1';
-          sel.appendChild(o);
+
+      // ---------- zemin / geçmiş ----------
+      function edEnsureGround() {
+        const doc = ED.doc;
+        if (!doc.ground) {
+          const legacy = doc.items.some((i) => i.k === 'carve' || i.k === 'fill' || i.k === 'room');
+          if (!legacy) {
+            doc.ground = String(GW * GH);
+          } else {
+            const t = edBuild(doc);
+            ['rocks', 'sponges', 'toxics', 'doors', 'buttons', 'pipes', 'taps', 'lavas', 'algae', 'fans', 'bombs'].forEach((k) => { t[k] = []; });
+            LEVELS[ED.idx] = edScale(t);
+            loadLevel(ED.idx);
+            const arr = new Uint8Array(GW * GH);
+            for (let i = 0; i < arr.length; i++) arr[i] = grid[i] === DIRT ? 1 : 0;
+            doc.ground = encodeGround(arr);
+            doc.items = doc.items.filter((it) => it.k !== 'carve' && it.k !== 'fill' && it.k !== 'room');
+          }
         }
-        edSaved.forEach((d, i) => {
-          const o = document.createElement('option');
-          o.value = String(i);
-          o.textContent = d.name;
-          sel.appendChild(o);
-        });
+        ED.g = new Uint8Array(GW * GH);
+        decodeGround(doc.ground, ED.g);
+      }
+      function edSnapState() {
+        return JSON.stringify({ i: ED.doc.items, g: encodeGround(ED.g), w: ED.doc.water, t: ED.doc.target });
+      }
+      function edPush() {
+        ED.undo.push(edSnapState());
+        if (ED.undo.length > 60) ED.undo.shift();
+        ED.redo = [];
+      }
+      function edRestore(s) {
+        const o = JSON.parse(s);
+        ED.doc.items = o.i;
+        decodeGround(o.g, ED.g);
+        ED.doc.water = o.w;
+        ED.doc.target = o.t;
+        edSelect(null);
+      }
+      function edUndo() {
+        if (!ED.undo.length) { edMsg('Geri alınacak bir şey yok.'); return; }
+        ED.redo.push(edSnapState());
+        edRestore(ED.undo.pop());
+        edRefresh();
+        edSyncUI();
+      }
+      function edRedo() {
+        if (!ED.redo.length) { edMsg('İleri alınacak bir şey yok.'); return; }
+        ED.undo.push(edSnapState());
+        edRestore(ED.redo.pop());
+        edRefresh();
+        edSyncUI();
       }
       function edRefresh() {
-        const l = edScale(edBuild(ED.doc));
-        LEVELS[ED.idx] = l;
+        ED.pend = false;
+        ED.doc.ground = encodeGround(ED.g);
+        LEVELS[ED.idx] = edScale(edBuild(ED.doc));
         loadLevel(ED.idx);
         writeSave({ last: ED.prevLevel });
         levelLabel.textContent = 'Editör';
-        edSyncUI();
+        ED.lastRef = performance.now();
       }
-      function edPush() {
-        ED.hist.push(JSON.stringify(ED.doc.items));
-        if (ED.hist.length > 40) ED.hist.shift();
-      }
+
+      // ---------- seviye düğmeleri ----------
       function edRebuildButtons() {
-        const box = document.getElementById('lvlBtns');
+        const box = $('lvlBtns');
         box.innerHTML = '';
         LEVELS.forEach((l, i) => {
           const b = document.createElement('button');
@@ -3895,13 +4384,239 @@
         edSaved.forEach((d) => LEVELS.push(edScale(edBuild(d))));
         edRebuildButtons();
       }
+
+      // ---------- geometri ----------
+      const edSn = (v, e) => ((ED.snap && !(e && e.altKey)) ? Math.round(v / 4) * 4 : Math.round(v));
+      const edClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      function edScaleF() {
+        const r = canvas.getBoundingClientRect();
+        return (r.width || W) / W;
+      }
+      function edPt(e) {
+        const p = toLogical(e);
+        const rx = edClamp(p.x, 0, W);
+        const ry = edClamp(p.y, 0, H);
+        return { rx: rx, ry: ry, x: edClamp(edSn(rx, e), 0, W), y: edClamp(edSn(ry, e), 0, H) };
+      }
+      function edShape(it) {
+        switch (it.k) {
+          case 'rock': case 'lava': case 'algae':
+            return { t: 'rect', cx: it.x + it.w / 2, cy: it.y + it.h / 2, hw: it.w / 2, hh: it.h / 2, rot: it.rot || 0, resize: true, rotate: true };
+          case 'door': case 'fan':
+            return { t: 'rect', cx: it.x + it.w / 2, cy: it.y + it.h / 2, hw: it.w / 2, hh: it.h / 2, rot: 0, resize: true, rotate: false };
+          case 'toxic':
+            if (it.w) return { t: 'rect', cx: it.x + it.w / 2, cy: it.y + it.h / 2, hw: it.w / 2, hh: it.h / 2, rot: 0, resize: true, rotate: false };
+            return { t: 'circ', cx: it.x, cy: it.y, r: it.r, resize: true };
+          case 'sponge': return { t: 'circ', cx: it.x, cy: it.y, r: it.r + (it.nest ? 7 : 0), resize: true, base: it.r };
+          case 'cheese': return { t: 'circ', cx: it.x, cy: it.y, r: 18 };
+          case 'tap': return { t: 'circ', cx: it.x, cy: it.y, r: 20 };
+          case 'bomb': return { t: 'circ', cx: it.x, cy: it.y, r: 15 };
+          case 'mouse': return { t: 'circ', cx: it.x, cy: it.y, r: 22 };
+          case 'button': return { t: 'rect', cx: it.x, cy: it.y - 11, hw: 35, hh: 11, rot: 0 };
+          case 'drain': return { t: 'rect', cx: it.x, cy: it.y, hw: 36, hh: 15, rot: 0 };
+          case 'inlet': return { t: 'rect', cx: it.x, cy: 34, hw: 20, hh: 36, rot: 0 };
+          case 'pipe': return { t: 'pipe' };
+          default: return { t: 'circ', cx: it.x || 0, cy: it.y || 0, r: 10 };
+        }
+      }
+      function edRot(x, y, a) {
+        const c = Math.cos(a);
+        const s = Math.sin(a);
+        return { x: x * c - y * s, y: x * s + y * c };
+      }
+      function edSegDist(p, ax, ay, bx, by) {
+        const dx = bx - ax;
+        const dy = by - ay;
+        const l2 = dx * dx + dy * dy || 1;
+        const t = edClamp(((p.x - ax) * dx + (p.y - ay) * dy) / l2, 0, 1);
+        return Math.hypot(p.x - (ax + t * dx), p.y - (ay + t * dy));
+      }
+      function edHit(it, p, pad) {
+        const s = edShape(it);
+        if (s.t === 'rect') {
+          const l = edRot(p.x - s.cx, p.y - s.cy, -s.rot);
+          return Math.abs(l.x) <= s.hw + pad && Math.abs(l.y) <= s.hh + pad;
+        }
+        if (s.t === 'circ') return Math.hypot(p.x - s.cx, p.y - s.cy) <= s.r + pad;
+        return Math.hypot(p.x - it.inX, p.y - it.inY) <= 12 + pad || Math.hypot(p.x - it.x, p.y - it.y) <= 12 + pad ||
+          edSegDist(p, it.inX, it.inY, it.x, it.y) <= 5 + pad;
+      }
+      function edPick(p) {
+        const pad = 4 / edScaleF();
+        const items = ED.doc.items;
+        for (let i = items.length - 1; i >= 0; i--) if (edHit(items[i], p, pad)) return items[i];
+        return null;
+      }
+      // Seçili parçanın tutamaçlarını döndür
+      function edHandles(it) {
+        const s = edShape(it);
+        const out = [];
+        const px = 1 / edScaleF();
+        if (s.t === 'rect' && s.resize) {
+          const pts = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
+          pts.forEach((q) => {
+            const w = edRot(q[0] * s.hw, q[1] * s.hh, s.rot);
+            out.push({ type: 'resize', hx: q[0], hy: q[1], x: s.cx + w.x, y: s.cy + w.y });
+          });
+        }
+        if (s.t === 'rect' && s.rotate) {
+          const w = edRot(0, -s.hh - 26 * px, s.rot);
+          out.push({ type: 'rot', x: s.cx + w.x, y: s.cy + w.y });
+        }
+        if (s.t === 'circ' && s.resize) out.push({ type: 'rad', x: s.cx + s.r, y: s.cy });
+        if (s.t === 'pipe') {
+          out.push({ type: 'pipe', which: 'in', x: it.inX, y: it.inY });
+          out.push({ type: 'pipe', which: 'out', x: it.x, y: it.y });
+        }
+        return out;
+      }
+      function edHandleAt(it, p) {
+        const tol = 9 / edScaleF();
+        const hs = edHandles(it);
+        for (let i = hs.length - 1; i >= 0; i--) if (Math.hypot(p.x - hs[i].x, p.y - hs[i].y) <= tol) return hs[i];
+        return null;
+      }
+
+      // ---------- seçim / özellik paneli ----------
+      function edSelect(it) {
+        ED.sel = it;
+        edBuildProps();
+      }
+      const ED_KN = {
+        rock: 'Kaya', lava: 'Lav', algae: 'Yosun', fan: 'Fan', bomb: 'Bomba', sponge: 'Sünger', toxic: 'Zehir', door: 'Kapı', button: 'Sensör',
+        pipe: 'Boru', tap: 'Vana', cheese: 'Peynir', inlet: 'Su girişi', drain: 'Gider', mouse: 'Fare'
+      };
+      function edBuildProps() {
+        const box = $('edProps');
+        const it = ED.sel;
+        if (!it) { box.innerHTML = '<div class="ed-dim">Hiçbir şey seçili değil. "Seç" aracıyla bir parçaya tıkla.</div>'; return; }
+        const s = edShape(it);
+        const num = (key, label, step) => '<label>' + label + '<input type="number" data-p="' + key + '" step="' + (step || 1) + '"></label>';
+        let h = '<div class="ed-sel">' + (ED_KN[it.k] || it.k) + '</div><div class="ed-grid2">';
+        if (it.k === 'pipe') h += num('inX', 'Giriş X') + num('inY', 'Giriş Y') + num('x', 'Çıkış X') + num('y', 'Çıkış Y');
+        else if (it.k === 'inlet') h += num('x', 'X');
+        else if (s.t === 'rect' && s.resize) h += num('x', 'X') + num('y', 'Y') + num('w', 'En') + num('h', 'Boy');
+        else h += num('x', 'X') + num('y', 'Y');
+        if (it.r !== undefined) h += num('r', 'Yarıçap');
+        if (s.rotate) h += num('rot', 'Açı (°)', 5);
+        if (it.k === 'fan') h += num('power', 'Güç (1-4)', 0.5);
+        h += '</div>';
+        if (['door', 'button', 'pipe', 'tap'].indexOf(it.k) >= 0) {
+          h += '<div class="ed-line"><span>Renk</span><select data-p="color">' + ED_COLORS.map((c) => '<option value="' + c + '">' + ED_COLN[c] + '</option>').join('') + '</select></div>';
+        }
+        if (ED_DIRS[it.k]) {
+          h += '<div class="ed-line"><span>Yön</span><select data-p="dir">' + ED_DIRS[it.k].map((d) => '<option value="' + d + '">' + ED_DIRN[d] + '</option>').join('') + '</select></div>';
+        }
+        if (it.k === 'sponge') h += '<div class="ed-line"><label><input type="checkbox" data-p="nest"> Peynir yuvası</label></div>';
+        h += '<div class="ed-line">';
+        if (s.rotate || it.k === 'door' || it.k === 'fan' || (it.k === 'toxic' && it.w)) h += '<button class="ed-btn" data-a="rot90" type="button">⟳ 90° (R)</button>';
+        if (!ED_SINGLE[it.k]) h += '<button class="ed-btn" data-a="dup" type="button">⧉ Çoğalt</button><button class="ed-btn dng" data-a="delsel" type="button">🗑 Sil</button>';
+        h += '</div>';
+        box.innerHTML = h;
+        edFillProps();
+      }
+      function edFillProps() {
+        const it = ED.sel;
+        if (!it) return;
+        $('edProps').querySelectorAll('[data-p]').forEach((el) => {
+          if (el === document.activeElement) return;
+          const k = el.dataset.p;
+          if (el.type === 'checkbox') el.checked = !!it[k];
+          else if (k === 'rot') el.value = Math.round(((it.rot || 0) * 180 / Math.PI) * 10) / 10;
+          else if (k === 'power') el.value = it.power || 2;
+          else if (el.tagName === 'SELECT') el.value = it[k] || (k === 'color' ? 'blue' : '');
+          else el.value = Math.round((it[k] || 0) * 10) / 10;
+        });
+      }
+      function edApplyProp(el) {
+        const it = ED.sel;
+        if (!it) return;
+        const k = el.dataset.p;
+        edPush();
+        if (el.type === 'checkbox') it[k] = el.checked;
+        else if (el.tagName === 'SELECT') it[k] = el.value;
+        else {
+          let v = Number(el.value);
+          if (!Number.isFinite(v)) return;
+          if (k === 'rot') v = v * Math.PI / 180;
+          if (k === 'w' || k === 'h') v = Math.max(6, v);
+          if (k === 'r') v = Math.max(4, v);
+          if (k === 'power') v = edClamp(v, 1, 4);
+          it[k] = v;
+        }
+        edRefresh();
+        edFillProps();
+      }
+
+      function edSyncUI() {
+        edPanel.querySelectorAll('.ed-tool').forEach((b) => b.classList.toggle('active', b.dataset.t === ED.tool));
+        const t = ED.tool;
+        const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
+        show('edOptSize', ['dig', 'fillg', 'sponge', 'toxic'].indexOf(t) >= 0);
+        show('edOptBrush', t === 'dig' || t === 'fillg');
+        show('edOptColor', ['door', 'button', 'pipe', 'tap'].indexOf(t) >= 0);
+        show('edOptDir', !!ED_DIRS[t]);
+        show('edOptNest', t === 'sponge');
+        if (ED_DIRS[t]) {
+          if (ED_DIRS[t].indexOf(ED.dir) < 0) ED.dir = ED_DIRS[t][0];
+          $('edDir').innerHTML = ED_DIRS[t].map((d) => '<option value="' + d + '">' + ED_DIRN[d] + '</option>').join('');
+          $('edDir').value = ED.dir;
+        }
+        $('edColor').innerHTML = ED_COLORS.map((c) => '<option value="' + c + '">' + ED_COLN[c] + '</option>').join('');
+        $('edColor').value = ED.color;
+        $('edSize').value = ED.size;
+        $('edSizeV').textContent = ED.size;
+        $('edPlayBtn').textContent = ED.play ? '✎ Düzenle' : '▶ Dene';
+        $('edEditArea').classList.toggle('ed-off', ED.play);
+        if (document.activeElement !== $('edName')) $('edName').value = ED.doc.name;
+        $('edWater').value = ED.doc.water;
+        $('edTarget').value = ED.doc.target;
+        const src = $('edSrc');
+        const prevSrc = src.value;
+        src.innerHTML = '';
+        LEVELS.forEach((l, i) => {
+          if (i === ED.idx) return;
+          const o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = (i + 1) + '. ' + l.name;
+          src.appendChild(o);
+        });
+        if (prevSrc) src.value = prevSrc;
+        const sel = $('edSaved');
+        sel.innerHTML = '';
+        if (!edSaved.length) {
+          const o = document.createElement('option');
+          o.textContent = 'Kayıtlı bölüm yok';
+          o.value = '-1';
+          sel.appendChild(o);
+        }
+        edSaved.forEach((d, i) => {
+          const o = document.createElement('option');
+          o.value = String(i);
+          o.textContent = d.name;
+          sel.appendChild(o);
+        });
+        canvas.style.cursor = ED.play ? '' : (t === 'select' ? 'default' : 'crosshair');
+      }
+      function edSetTool(t) {
+        ED.tool = t;
+        ED.pipeIn = null;
+        ED.drag = null;
+        if (t !== 'select') edSelect(null);
+        edSyncUI();
+        edMsg(ED_HINT[t] || '', true);
+      }
+
       function edEnter() {
         if (ED.on) return;
         ED.on = true;
         ED.play = false;
         ED.prevLevel = currentLevel;
         ED.doc = edDefaultDoc();
-        ED.hist = [];
+        ED.undo = [];
+        ED.redo = [];
+        ED.sel = null;
+        ED.tool = 'select';
         resetBtn.textContent = '✕ Çık';
         started = true;
         startOverlay.classList.add('hidden');
@@ -3909,27 +4624,76 @@
         LEVELS.push(edBuild(ED.doc));
         edFooter.style.display = 'none';
         edPanel.style.display = 'flex';
+        document.body.classList.add('ed-on');
         fitMobileCanvas();
+        edEnsureGround();
         edRefresh();
-        edMsg(ED_HINT[ED.tool], true);
+        edBuildProps();
+        edSyncUI();
+        edMsg(ED_HINT.select, true);
+        setTimeout(fitMobileCanvas, 60);
       }
       function edExit() {
         ED.on = false;
         ED.play = false;
         ED.drag = null;
         ED.pipeIn = null;
+        ED.sel = null;
         LEVELS.length = ED.idx;
         edPanel.style.display = 'none';
         edFooter.style.display = '';
+        document.body.classList.remove('ed-on');
+        canvas.style.cursor = '';
         resetBtn.textContent = '↻ Sıfırla';
         if (ED.dirty) { edSyncLevels(); ED.dirty = false; }
         fitMobileCanvas();
         loadLevel(Math.min(ED.prevLevel, LEVELS.length - 1));
       }
-      function edPt(e) {
-        const p = toLogical(e);
-        const sn = (v) => Math.round(v / 4) * 4;
-        return { x: Math.max(0, Math.min(W, sn(p.x))), y: Math.max(0, Math.min(H, sn(p.y))) };
+
+      // ---------- zemin boyama ----------
+      function edPaintDot(x, y, r, val) {
+        const g = ED.g;
+        const minX = Math.max(0, Math.floor((x - r) / CELL));
+        const maxX = Math.min(GW - 1, Math.ceil((x + r) / CELL));
+        const minY = Math.max(0, Math.floor((y - r) / CELL));
+        const maxY = Math.min(GH - 1, Math.ceil((y + r) / CELL));
+        const r2 = (r / CELL) * (r / CELL);
+        const cx = x / CELL;
+        const cy = y / CELL;
+        for (let gy = minY; gy <= maxY; gy++) {
+          for (let gx = minX; gx <= maxX; gx++) {
+            const dx = gx - cx;
+            const dy = gy - cy;
+            if (dx * dx + dy * dy <= r2) g[gy * GW + gx] = val;
+          }
+        }
+      }
+      function edPaintLine(a, b, r, val) {
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        const st = Math.max(1.5, r * 0.35);
+        const n = Math.max(1, Math.ceil(d / st));
+        for (let i = 0; i <= n; i++) edPaintDot(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n, r, val);
+      }
+      function edPaintRect(x0, y0, x1, y1, val, ellipse) {
+        const g = ED.g;
+        const ax = Math.max(0, Math.floor(Math.min(x0, x1) / CELL));
+        const bx = Math.min(GW - 1, Math.ceil(Math.max(x0, x1) / CELL));
+        const ay = Math.max(0, Math.floor(Math.min(y0, y1) / CELL));
+        const by = Math.min(GH - 1, Math.ceil(Math.max(y0, y1) / CELL));
+        const cx = (x0 + x1) / 2 / CELL;
+        const cy = (y0 + y1) / 2 / CELL;
+        const hw = Math.max(0.5, Math.abs(x1 - x0) / 2 / CELL);
+        const hh = Math.max(0.5, Math.abs(y1 - y0) / 2 / CELL);
+        for (let gy = ay; gy <= by; gy++) {
+          for (let gx = ax; gx <= bx; gx++) {
+            if (ellipse) {
+              const u = (gx - cx) / hw;
+              const v = (gy - cy) / hh;
+              if (u * u + v * v > 1) continue;
+            }
+            g[gy * GW + gx] = val;
+          }
+        }
       }
       function edSub(r, c) {
         const ix0 = Math.max(r.x, c.x);
@@ -3945,236 +4709,579 @@
         ];
         return parts.filter((q) => q.w >= 6 && q.h >= 6);
       }
-      function edHit(it, p) {
-        const near = (x, y, r) => Math.hypot(p.x - x, p.y - y) <= r;
-        const inR = (x, y, w, h) => p.x >= x && p.x <= x + w && p.y >= y && p.y <= y + h;
-        switch (it.k) {
-          case 'carve': case 'fill': return near(it.x, it.y, it.r);
-          case 'sponge': return near(it.x, it.y, it.r + (it.nest ? 7 : 0));
-          case 'toxic': return it.w ? inR(it.x, it.y, it.w, it.h) : near(it.x, it.y, it.r);
-          case 'room': case 'rock': case 'door': return inR(it.x, it.y, it.w, it.h);
-          case 'button': return inR(it.x - 35, it.y - 22, 70, 22);
-          case 'cheese': return near(it.x, it.y, 18);
-          case 'tap': return near(it.x, it.y, 20);
-          case 'pipe': return near(it.inX, it.inY, 14) || near(it.x, it.y, 14);
-          default: return false;
-        }
-      }
-      function edCommit() {
-        const d = ED.drag;
-        ED.drag = null;
-        if (!d) return;
-        const t = ED.tool;
-        const a = d.start;
-        const b = d.cur;
-        const items = ED.doc.items;
-        const moved = Math.hypot(b.x - a.x, b.y - a.y) > 8;
+
+      // ---------- yerleştirme ----------
+      function edNew(t, a, b, moved) {
         const rx = Math.min(a.x, b.x);
         const ry = Math.min(a.y, b.y);
         const rw = Math.abs(b.x - a.x);
         const rh = Math.abs(b.y - a.y);
-        const single = (k, o) => {
-          edPush();
-          const i = items.findIndex((q) => q.k === k);
-          if (i >= 0) items.splice(i, 1);
-          items.push(o);
-        };
-        if (t === 'carve' || t === 'fill') {
-          edPush();
-          d.pts.forEach((q) => items.push({ k: t, x: q.x, y: q.y, r: ED.size }));
-        } else if (t === 'rockcut') {
-          if (!moved || rw < 4 || rh < 4) { edMsg('Kesmek istediğin yeri sürükleyerek seç.'); return; }
-          const cut = { x: rx, y: ry, w: rw, h: rh };
-          const outList = [];
-          let n = 0;
-          items.forEach((it) => {
-            if (it.k !== 'rock') { outList.push(it); return; }
-            const ps = edSub(it, cut);
-            if (ps.length === 1 && ps[0] === it) { outList.push(it); return; }
-            n++;
-            ps.forEach((q) => outList.push({ k: 'rock', x: q.x, y: q.y, w: q.w, h: q.h }));
-          });
-          if (!n) { edMsg('Orada kaya yok.'); return; }
-          edPush();
-          ED.doc.items = outList;
-        } else if (t === 'room' || t === 'rock') {
-          if (!moved || rw < 6 || rh < 6) { edMsg('Sürükleyerek bir dikdörtgen çiz.'); return; }
-          edPush();
-          items.push({ k: t, x: rx, y: ry, w: rw, h: rh });
-        } else if (t === 'sponge') {
-          edPush();
-          items.push({ k: 'sponge', x: a.x, y: a.y, r: ED.size, nest: ED.nestOn });
-        } else if (t === 'toxic') {
-          edPush();
-          if (moved && rw >= 6 && rh >= 6) items.push({ k: 'toxic', x: rx, y: ry, w: rw, h: rh });
-          else items.push({ k: 'toxic', x: a.x, y: a.y, r: Math.max(10, Math.min(ED.size, 40)) });
-        } else if (t === 'cheese') {
-          if (items.filter((q) => q.k === 'cheese').length >= 3) { edMsg('En çok 3 peynir olur. Silmek için ⌫ Sil aracını kullan.'); return; }
-          edPush();
-          items.push({ k: 'cheese', x: a.x, y: a.y });
-        } else if (t === 'inlet') {
-          single('inlet', { k: 'inlet', x: Math.max(40, Math.min(W - 40, a.x)), y: 48 });
-        } else if (t === 'drain') {
-          single('drain', { k: 'drain', x: Math.max(50, Math.min(W - 50, a.x)), y: a.y });
-        } else if (t === 'mouse') {
-          single('mouse', { k: 'mouse', x: a.x, y: a.y });
-        } else if (t === 'door') {
-          edPush();
-          const slide = ED.dir === 'down' ? 'up' : ED.dir;
-          const dw = moved && rw >= 6 ? rw : 14;
-          const dh = moved && rh >= 6 ? rh : 56;
-          items.push({ k: 'door', x: moved ? rx : a.x - 7, y: moved ? ry : a.y - 28, w: dw, h: dh, color: ED.color, dir: slide });
-        } else if (t === 'button') {
-          edPush();
-          items.push({ k: 'button', x: a.x, y: a.y, color: ED.color });
-        } else if (t === 'pipe') {
-          if (!ED.pipeIn) { ED.pipeIn = a; edMsg('Şimdi ÇIKIŞ noktasına dokun (boşluğun içine).', true); return; }
-          edPush();
-          items.push({ k: 'pipe', inX: ED.pipeIn.x, inY: ED.pipeIn.y, x: a.x, y: a.y, dir: ED.dir === 'up' ? 'down' : ED.dir, color: ED.color });
-          ED.pipeIn = null;
-        } else if (t === 'tap') {
-          edPush();
-          items.push({ k: 'tap', x: a.x, y: a.y, dir: ED.dir === 'up' ? 'down' : ED.dir, color: ED.color });
-        } else if (t === 'erase') {
-          for (let i = items.length - 1; i >= 0; i--) {
-            if (['inlet', 'drain', 'mouse'].indexOf(items[i].k) >= 0) continue;
-            if (edHit(items[i], a)) { edPush(); items.splice(i, 1); break; }
+        const big = moved && rw >= 6 && rh >= 6;
+        const rect = (dw, dh) => (big ? { x: rx, y: ry, w: rw, h: rh } : { x: a.x - dw / 2, y: a.y - dh / 2, w: dw, h: dh });
+        const dir = ED.dir;
+        switch (t) {
+          case 'rock': return Object.assign({ k: 'rock', rot: 0 }, rect(90, 26));
+          case 'lava': return Object.assign({ k: 'lava', rot: 0 }, rect(90, 18));
+          case 'algae': return Object.assign({ k: 'algae', rot: 0 }, rect(70, 22));
+          case 'fan': {
+            const horiz = dir === 'left' || dir === 'right';
+            return Object.assign({ k: 'fan', dir: dir, power: 2 }, rect(horiz ? 90 : 44, horiz ? 44 : 90));
           }
+          case 'door': return Object.assign({ k: 'door', color: ED.color, dir: dir }, big ? rect() : { x: a.x - 7, y: a.y - 28, w: 14, h: 56 });
+          case 'sponge': return { k: 'sponge', x: a.x, y: a.y, r: ED.size, nest: ED.nestOn };
+          case 'toxic':
+            if (big) return { k: 'toxic', x: rx, y: ry, w: rw, h: rh };
+            return { k: 'toxic', x: a.x, y: a.y, r: Math.max(10, Math.min(ED.size, 40)) };
+          case 'cheese': return { k: 'cheese', x: a.x, y: a.y };
+          case 'bomb': return { k: 'bomb', x: a.x, y: a.y };
+          case 'button': return { k: 'button', x: a.x, y: a.y, color: ED.color };
+          case 'tap': return { k: 'tap', x: a.x, y: a.y, dir: dir, color: ED.color };
+          default: return null;
+        }
+      }
+      function edPlace(a, b, moved) {
+        const t = ED.tool;
+        const items = ED.doc.items;
+        let it = null;
+        if (ED_SINGLE[t]) {
+          edPush();
+          const i = items.findIndex((q) => q.k === t);
+          const old = i >= 0 ? items.splice(i, 1)[0] : null;
+          if (t === 'inlet') it = { k: 'inlet', x: edClamp(a.x, 40, W - 40), y: 48 };
+          else if (t === 'drain') it = { k: 'drain', x: edClamp(a.x, 50, W - 50), y: a.y };
+          else it = { k: 'mouse', x: a.x, y: a.y };
+          if (old) { /* tek parça: eskisi yerine geçer */ }
+          items.push(it);
+        } else if (t === 'pipe') {
+          if (!ED.pipeIn) { ED.pipeIn = { x: a.x, y: a.y }; edMsg('Şimdi ÇIKIŞ noktasına tıkla (boşluğun içine).', true); return; }
+          edPush();
+          it = { k: 'pipe', inX: ED.pipeIn.x, inY: ED.pipeIn.y, x: a.x, y: a.y, dir: ED.dir, color: ED.color };
+          ED.pipeIn = null;
+          items.push(it);
+        } else {
+          if (t === 'cheese' && items.filter((q) => q.k === 'cheese').length >= 3) { edMsg('En çok 3 peynir olur. Silmek için ⌫ Parça sil aracını kullan.'); return; }
+          it = edNew(t, a, b, moved);
+          if (!it) return;
+          edPush();
+          items.push(it);
         }
         edRefresh();
+        if (ED.back && it) { ED.tool = 'select'; edSelect(it); edSyncUI(); edMsg(ED_HINT.select, true); } else edSyncUI();
       }
+
+      // ---------- şekil işlemleri (klavye / panel) ----------
+      function edRot90() {
+        const it = ED.sel;
+        if (!it) return;
+        const s = edShape(it);
+        edPush();
+        if (s.rotate) {
+          it.rot = (it.rot || 0) + Math.PI / 2;
+          if (it.rot > Math.PI) it.rot -= Math.PI * 2;
+        } else if (it.w !== undefined) {
+          const cx = it.x + it.w / 2;
+          const cy = it.y + it.h / 2;
+          const w = it.h;
+          const h = it.w;
+          it.w = w; it.h = h; it.x = cx - w / 2; it.y = cy - h / 2;
+          if (it.k === 'fan') { const o = ED_DIRS.fan; it.dir = o[(o.indexOf(it.dir || 'right') + 1) % o.length]; }
+        }
+        edRefresh();
+        edBuildProps();
+      }
+      function edCycleDir() {
+        const it = ED.sel;
+        if (!it || !ED_DIRS[it.k]) return;
+        const o = ED_DIRS[it.k];
+        edPush();
+        it.dir = o[(o.indexOf(it.dir || o[0]) + 1) % o.length];
+        edRefresh();
+        edBuildProps();
+      }
+      function edDup() {
+        const it = ED.sel;
+        if (!it || ED_SINGLE[it.k]) return;
+        if (it.k === 'cheese' && ED.doc.items.filter((q) => q.k === 'cheese').length >= 3) { edMsg('En çok 3 peynir olur.'); return; }
+        edPush();
+        const c = JSON.parse(JSON.stringify(it));
+        const o = 12;
+        if (c.inX !== undefined) { c.inX += o; c.inY += o; }
+        c.x += o; c.y += o;
+        ED.doc.items.push(c);
+        edSelect(c);
+        edRefresh();
+      }
+      function edDelSel() {
+        const it = ED.sel;
+        if (!it || ED_SINGLE[it.k]) { if (it) edMsg('Giriş, gider ve fare silinemez; taşıyabilirsin.'); return; }
+        edPush();
+        ED.doc.items = ED.doc.items.filter((q) => q !== it);
+        edSelect(null);
+        edRefresh();
+      }
+      function edNudge(dx, dy) {
+        const it = ED.sel;
+        if (!it) return;
+        edPush();
+        it.x += dx;
+        if (it.k !== 'inlet') it.y += dy;
+        if (it.inX !== undefined) { it.inX += dx; it.inY += dy; }
+        edRefresh();
+        edFillProps();
+      }
+
+      // ---------- çizim (üst katman) ----------
       function edDraw() {
+        const now = performance.now();
+        if (ED.pend && now - ED.lastRef > 50) edRefresh();
+        const px = 1 / edScaleF();
+        ctx.save();
+        if (ED.grid) {
+          ctx.lineWidth = px;
+          for (let x = 0; x <= W; x += 20) {
+            ctx.strokeStyle = x % 100 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+          }
+          for (let y = 0; y <= H; y += 20) {
+            ctx.strokeStyle = y % 100 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)';
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+          }
+        }
         const d = ED.drag;
         const t = ED.tool;
-        const p = d ? d.cur : ED.hover;
-        ctx.save();
-        ctx.lineWidth = 2;
-        ctx.setLineDash([5, 4]);
+        const p = ED.hover;
+        ctx.lineWidth = 1.6 * px;
+        ctx.setLineDash([5 * px, 4 * px]);
         ctx.strokeStyle = 'rgba(255,255,255,0.95)';
         ctx.fillStyle = 'rgba(255,255,255,0.16)';
-        const circ = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
-        const rect = () => {
-          if (!d) return false;
-          if (Math.hypot(d.cur.x - d.start.x, d.cur.y - d.start.y) <= 8) return false;
-          ctx.fillRect(Math.min(d.start.x, d.cur.x), Math.min(d.start.y, d.cur.y), Math.abs(d.cur.x - d.start.x), Math.abs(d.cur.y - d.start.y));
-          ctx.strokeRect(Math.min(d.start.x, d.cur.x), Math.min(d.start.y, d.cur.y), Math.abs(d.cur.x - d.start.x), Math.abs(d.cur.y - d.start.y));
+        const ring = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); };
+        const dragRect = () => {
+          if (!d || !d.start || !d.cur || Math.hypot(d.cur.x - d.start.x, d.cur.y - d.start.y) <= 6) return false;
+          const x = Math.min(d.start.x, d.cur.x);
+          const y = Math.min(d.start.y, d.cur.y);
+          const w = Math.abs(d.cur.x - d.start.x);
+          const h = Math.abs(d.cur.y - d.start.y);
+          if (d.mode === 'shape' && ED.brush === 'ellipse') {
+            ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else { ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); }
           return true;
         };
-        if (t === 'carve' || t === 'fill') {
-          if (d) {
-            ctx.fillStyle = t === 'fill' ? 'rgba(170,100,45,0.75)' : 'rgba(20,8,4,0.55)';
-            d.pts.forEach((q) => { ctx.beginPath(); ctx.arc(q.x, q.y, ED.size, 0, Math.PI * 2); ctx.fill(); });
+        if (t === 'dig' || t === 'fillg') {
+          const col = t === 'fillg' ? 'rgba(190,110,50,0.65)' : 'rgba(20,8,4,0.5)';
+          if (d && d.mode === 'paint' && d.pts.length) {
+            ctx.setLineDash([]);
+            ctx.strokeStyle = col;
+            ctx.lineWidth = ED.size * 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(d.pts[0].x, d.pts[0].y);
+            for (let i = 1; i < d.pts.length; i++) ctx.lineTo(d.pts[i].x, d.pts[i].y);
+            if (d.pts.length === 1) ctx.lineTo(d.pts[0].x + 0.01, d.pts[0].y);
+            ctx.stroke();
+            ctx.lineCap = 'butt';
+            ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+            ctx.lineWidth = 1.6 * px;
+            ctx.setLineDash([5 * px, 4 * px]);
           }
-          if (p) circ(p.x, p.y, ED.size);
-        } else if (t === 'sponge') {
-          if (p) circ(p.x, p.y, ED.size);
-        } else if (t === 'room' || t === 'rock' || t === 'door' || t === 'rockcut') {
-          if (!rect() && p) circ(p.x, p.y, 7);
-        } else if (t === 'toxic') {
-          if (!rect() && p) circ(p.x, p.y, Math.max(10, Math.min(ED.size, 40)));
-        } else if (p) {
-          circ(p.x, p.y, 9);
+          if (!(d && d.mode === 'shape' && dragRect()) && p) {
+            if (ED.brush === 'brush') ring(p.x, p.y, ED.size);
+            else { ctx.beginPath(); ctx.moveTo(p.x - 7 * px, p.y); ctx.lineTo(p.x + 7 * px, p.y); ctx.moveTo(p.x, p.y - 7 * px); ctx.lineTo(p.x, p.y + 7 * px); ctx.stroke(); }
+          }
+        } else if (t === 'sponge' || t === 'toxic') {
+          if (!(t === 'toxic' && d && d.mode === 'place' && dragRect()) && p) ring(p.x, p.y, t === 'toxic' ? Math.max(10, Math.min(ED.size, 40)) : ED.size);
+        } else if (['rock', 'lava', 'algae', 'door', 'fan', 'rockcut'].indexOf(t) >= 0) {
+          if (!dragRect() && p) { ctx.beginPath(); ctx.moveTo(p.x - 8 * px, p.y); ctx.lineTo(p.x + 8 * px, p.y); ctx.moveTo(p.x, p.y - 8 * px); ctx.lineTo(p.x, p.y + 8 * px); ctx.stroke(); }
+        } else if (t !== 'select' && t !== 'erase' && p) {
+          ring(p.x, p.y, 9 * px + 2);
+        } else if (t === 'erase' && p) {
+          ring(p.x, p.y, 8 * px);
         }
         if (ED.pipeIn) {
           ctx.setLineDash([]);
           ctx.fillStyle = '#ffd34d';
-          ctx.beginPath();
-          ctx.arc(ED.pipeIn.x, ED.pipeIn.y, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.font = '700 10px sans-serif';
+          ctx.beginPath(); ctx.arc(ED.pipeIn.x, ED.pipeIn.y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.font = '700 ' + (11 * px) + 'px sans-serif';
           ctx.fillStyle = '#fff';
           ctx.fillText('GİRİŞ', ED.pipeIn.x + 10, ED.pipeIn.y - 8);
+          if (p) { ctx.setLineDash([4 * px, 4 * px]); ctx.beginPath(); ctx.moveTo(ED.pipeIn.x, ED.pipeIn.y); ctx.lineTo(p.x, p.y); ctx.stroke(); }
+        }
+        // üstüne gelinen parça
+        ctx.setLineDash([]);
+        if (t === 'select' && ED.hoverIt && ED.hoverIt !== ED.sel && !(d && d.mode !== 'none')) edOutline(ED.hoverIt, 'rgba(255,255,255,0.55)', px, false);
+        if (ED.sel && ED.doc.items.indexOf(ED.sel) >= 0 && t === 'select') edOutline(ED.sel, '#ffd34d', px, true);
+        ctx.restore();
+      }
+      function edOutline(it, col, px, handles) {
+        const s = edShape(it);
+        ctx.save();
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2 * px;
+        if (s.t === 'rect') {
+          ctx.translate(s.cx, s.cy);
+          ctx.rotate(s.rot);
+          ctx.strokeRect(-s.hw, -s.hh, s.hw * 2, s.hh * 2);
+        } else if (s.t === 'circ') {
+          ctx.beginPath(); ctx.arc(s.cx, s.cy, s.r, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.moveTo(it.inX, it.inY); ctx.lineTo(it.x, it.y); ctx.stroke();
+          ctx.beginPath(); ctx.arc(it.inX, it.inY, 11, 0, Math.PI * 2); ctx.arc(it.x, it.y, 11, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.restore();
+        if (!handles) return;
+        const hs = edHandles(it);
+        const hz = 5 * px;
+        const s2 = edShape(it);
+        hs.forEach((h) => {
+          ctx.fillStyle = h.type === 'rot' ? '#7cf0a4' : '#fff';
+          ctx.strokeStyle = '#2a1a22';
+          ctx.lineWidth = 1.5 * px;
+          if (h.type === 'rot') {
+            const top = edRot(0, -s2.hh, s2.rot);
+            ctx.strokeStyle = 'rgba(124,240,164,0.9)';
+            ctx.beginPath(); ctx.moveTo(s2.cx + top.x, s2.cy + top.y); ctx.lineTo(h.x, h.y); ctx.stroke();
+            ctx.strokeStyle = '#2a1a22';
+            ctx.beginPath(); ctx.arc(h.x, h.y, hz * 1.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else if (h.type === 'rad' || h.type === 'pipe') {
+            ctx.fillStyle = h.type === 'pipe' ? (h.which === 'in' ? '#ffd34d' : '#7cc4ff') : '#fff';
+            ctx.beginPath(); ctx.arc(h.x, h.y, hz * 1.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          } else {
+            ctx.fillRect(h.x - hz, h.y - hz, hz * 2, hz * 2);
+            ctx.strokeRect(h.x - hz, h.y - hz, hz * 2, hz * 2);
+          }
+        });
+        if (it.k === 'pipe') {
+          ctx.font = '700 ' + (11 * px) + 'px sans-serif';
+          ctx.fillStyle = '#fff';
+          ctx.fillText('GİRİŞ', it.inX + 12 * px, it.inY - 8 * px);
+          ctx.fillText('ÇIKIŞ', it.x + 12 * px, it.y - 8 * px);
+        }
+      }
+
+      // ---------- fare / dokunma ----------
+      function edDragStart(e, p) {
+        const t = ED.tool;
+        if (t === 'select') {
+          if (ED.sel) {
+            const h = edHandleAt(ED.sel, p);
+            if (h) {
+              const it = ED.sel;
+              const s = edShape(it);
+              if (h.type === 'resize') ED.drag = { id: e.pointerId, mode: 'resize', it: it, hx: h.hx, hy: h.hy, c0: s, pushed: false };
+              else if (h.type === 'rot') ED.drag = { id: e.pointerId, mode: 'rot', it: it, c0: s, pushed: false };
+              else if (h.type === 'rad') ED.drag = { id: e.pointerId, mode: 'rad', it: it, c0: s, pushed: false };
+              else ED.drag = { id: e.pointerId, mode: 'pipe', it: it, which: h.which, pushed: false };
+              return;
+            }
+          }
+          const it = edPick(p);
+          if (it) {
+            edSelect(it);
+            ED.drag = { id: e.pointerId, mode: 'move', it: it, off: { x: p.rx, y: p.ry }, orig: JSON.parse(JSON.stringify(it)), pushed: false };
+          } else {
+            edSelect(null);
+            ED.drag = null;
+          }
+          return;
+        }
+        if (t === 'dig' || t === 'fillg') {
+          edPush();
+          if (ED.brush === 'brush') {
+            const val = t === 'fillg' ? 1 : 0;
+            const r = ED.size;
+            if (e.shiftKey && ED.lastPaint) edPaintLine(ED.lastPaint, p, r, val); else edPaintDot(p.x, p.y, r, val);
+            ED.drag = { id: e.pointerId, mode: 'paint', pts: e.shiftKey && ED.lastPaint ? [ED.lastPaint, p] : [p], last: p };
+            ED.lastPaint = p;
+            ED.pend = true;
+          } else {
+            ED.drag = { id: e.pointerId, mode: 'shape', start: p, cur: p };
+          }
+          return;
+        }
+        if (t === 'erase') {
+          const it = edPick(p);
+          if (!it) return;
+          if (ED_SINGLE[it.k]) { edMsg('Giriş, gider ve fare silinemez; taşıyabilirsin.'); return; }
+          edPush();
+          ED.doc.items = ED.doc.items.filter((q) => q !== it);
+          edRefresh();
+          return;
+        }
+        ED.drag = { id: e.pointerId, mode: 'place', start: p, cur: p };
+      }
+      function edDragMove(e, p) {
+        const d = ED.drag;
+        if (!d) return;
+        const it = d.it;
+        if (d.mode === 'paint') {
+          const val = ED.tool === 'fillg' ? 1 : 0;
+          edPaintLine(d.last, p, ED.size, val);
+          d.last = p;
+          ED.lastPaint = p;
+          d.pts.push(p);
+          if (d.pts.length > 400) d.pts.splice(1, 100);
+          ED.pend = true;
+          return;
+        }
+        if (d.mode === 'shape' || d.mode === 'place') { d.cur = p; return; }
+        if (!it) return;
+        const first = () => { if (!d.pushed) { edPush(); d.pushed = true; } };
+        if (d.mode === 'move') {
+          const dx = p.rx - d.off.x;
+          const dy = p.ry - d.off.y;
+          if (!d.pushed && Math.hypot(dx, dy) < 2) return;
+          first();
+          const o = d.orig;
+          const mv = (v, dv, lo, hi) => edClamp(edSn(v + dv, e), lo, hi);
+          const nx = mv(o.x, dx, 0, W);
+          const ny = mv(o.y, dy, 0, H);
+          const ddx = nx - o.x;
+          const ddy = ny - o.y;
+          if (it.k === 'inlet') it.x = edClamp(nx, 40, W - 40);
+          else if (it.k === 'drain') { it.x = edClamp(nx, 50, W - 50); it.y = ny; }
+          else {
+            it.x = o.x + ddx;
+            it.y = o.y + ddy;
+            if (it.inX !== undefined) { it.inX = o.inX + ddx; it.inY = o.inY + ddy; }
+          }
+        } else if (d.mode === 'resize') {
+          const c = d.c0;
+          const l = edRot(p.rx - c.cx, p.ry - c.cy, -c.rot);
+          let L = -c.hw;
+          let R = c.hw;
+          let T = -c.hh;
+          let B = c.hh;
+          if (d.hx === 1) R = l.x; else if (d.hx === -1) L = l.x;
+          if (d.hy === 1) B = l.y; else if (d.hy === -1) T = l.y;
+          let w = Math.max(6, R - L);
+          let h = Math.max(6, B - T);
+          if (ED.snap && !e.altKey) { w = Math.max(8, Math.round(w / 4) * 4); h = Math.max(8, Math.round(h / 4) * 4); }
+          if (d.hx === 0) w = c.hw * 2;
+          if (d.hy === 0) h = c.hh * 2;
+          // karşı kenar sabit kalsın
+          if (d.hx === 1) L = -c.hw, R = L + w; else if (d.hx === -1) R = c.hw, L = R - w;
+          else L = -w / 2, R = w / 2;
+          if (d.hy === 1) T = -c.hh, B = T + h; else if (d.hy === -1) B = c.hh, T = B - h;
+          else T = -h / 2, B = h / 2;
+          if (d.hx === 0) { L = -c.hw + (c.hw * 2 - w) / 2; R = L + w; }
+          if (d.hy === 0) { T = -c.hh + (c.hh * 2 - h) / 2; B = T + h; }
+          first();
+          const ctr = edRot((L + R) / 2, (T + B) / 2, c.rot);
+          const cx = c.cx + ctr.x;
+          const cy = c.cy + ctr.y;
+          it.w = w; it.h = h; it.x = cx - w / 2; it.y = cy - h / 2;
+        } else if (d.mode === 'rot') {
+          const c = d.c0;
+          let a = Math.atan2(p.ry - c.cy, p.rx - c.cx) + Math.PI / 2;
+          const step = e.shiftKey ? 15 : (ED.snap && !e.altKey ? 5 : 0);
+          if (step) a = Math.round(a * 180 / Math.PI / step) * step * Math.PI / 180;
+          while (a > Math.PI) a -= Math.PI * 2;
+          while (a < -Math.PI) a += Math.PI * 2;
+          first();
+          it.rot = Math.abs(a) < 0.001 ? 0 : a;
+        } else if (d.mode === 'rad') {
+          const c = d.c0;
+          let r = Math.max(6, Math.hypot(p.rx - c.cx, p.ry - c.cy) - (it.k === 'sponge' && it.nest ? 7 : 0));
+          r = Math.round(r / (ED.snap && !e.altKey ? 2 : 1)) * (ED.snap && !e.altKey ? 2 : 1);
+          first();
+          it.r = r;
+        } else if (d.mode === 'pipe') {
+          first();
+          if (d.which === 'in') { it.inX = p.x; it.inY = p.y; } else { it.x = p.x; it.y = p.y; }
+        }
+        ED.pend = true;
+        edFillProps();
+      }
+      function edDragEnd() {
+        const d = ED.drag;
+        ED.drag = null;
+        if (!d) return;
+        if (d.mode === 'paint') { edRefresh(); return; }
+        if (d.mode === 'shape') {
+          const a = d.start;
+          const b = d.cur;
+          const val = ED.tool === 'fillg' ? 1 : 0;
+          if (Math.hypot(b.x - a.x, b.y - a.y) < 6) { edMsg('Sürükleyerek bir alan çiz.'); ED.undo.pop(); return; }
+          edPaintRect(a.x, a.y, b.x, b.y, val, ED.brush === 'ellipse');
+          edRefresh();
+          return;
+        }
+        if (d.mode === 'place') {
+          const a = d.start;
+          const b = d.cur;
+          const moved = Math.hypot(b.x - a.x, b.y - a.y) > 8;
+          if (ED.tool === 'rockcut') {
+            const rx = Math.min(a.x, b.x);
+            const ry = Math.min(a.y, b.y);
+            const rw = Math.abs(b.x - a.x);
+            const rh = Math.abs(b.y - a.y);
+            if (!moved || rw < 4 || rh < 4) { edMsg('Kesmek istediğin yeri sürükleyerek seç.'); return; }
+            const cut = { x: rx, y: ry, w: rw, h: rh };
+            const outList = [];
+            let n = 0;
+            ED.doc.items.forEach((it) => {
+              if (it.k !== 'rock' || it.rot) { outList.push(it); return; }
+              const ps = edSub(it, cut);
+              if (ps.length === 1 && ps[0] === it) { outList.push(it); return; }
+              n++;
+              ps.forEach((q) => outList.push({ k: 'rock', x: q.x, y: q.y, w: q.w, h: q.h, rot: 0 }));
+            });
+            if (!n) { edMsg('Orada (dönük olmayan) kaya yok.'); return; }
+            edPush();
+            ED.doc.items = outList;
+            edRefresh();
+            return;
+          }
+          edPlace(a, b, moved);
+          return;
+        }
+        if (d.pushed) edRefresh();
       }
 
       canvas.addEventListener('pointerdown', (e) => {
         if (!ED.on || ED.play) return;
         e.preventDefault();
+        if (e.button === 2) return;
         canvas.setPointerCapture(e.pointerId);
-        const p = edPt(e);
-        ED.drag = { id: e.pointerId, start: p, cur: p, pts: [p] };
+        edDragStart(e, edPt(e));
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!ED.on || ED.play) return;
         const p = edPt(e);
         ED.hover = p;
-        const d = ED.drag;
-        if (!d || d.id !== e.pointerId) return;
-        d.cur = p;
-        const last = d.pts[d.pts.length - 1];
-        if ((ED.tool === 'carve' || ED.tool === 'fill') && Math.hypot(p.x - last.x, p.y - last.y) >= Math.max(4, ED.size * 0.45)) d.pts.push(p);
+        $('edCoord').textContent = 'x ' + Math.round(p.rx) + '  y ' + Math.round(p.ry);
+        if (ED.drag && ED.drag.id === e.pointerId) edDragMove(e, p);
+        else if (ED.tool === 'select') {
+          ED.hoverIt = edPick(p);
+          const h = ED.sel ? edHandleAt(ED.sel, p) : null;
+          canvas.style.cursor = h ? (h.type === 'rot' ? 'grab' : 'pointer') : (ED.hoverIt ? 'move' : 'default');
+        }
       });
       const edUp = (e) => {
         if (!ED.on || ED.play || !ED.drag || ED.drag.id !== e.pointerId) return;
-        edCommit();
+        edDragEnd();
       };
       canvas.addEventListener('pointerup', edUp);
-      canvas.addEventListener('pointercancel', () => { ED.drag = null; });
-      canvas.addEventListener('pointerleave', () => { ED.hover = null; });
+      canvas.addEventListener('pointercancel', () => { if (ED.drag) edDragEnd(); });
+      canvas.addEventListener('pointerleave', () => { ED.hover = null; ED.hoverIt = null; });
+      canvas.addEventListener('contextmenu', (e) => { if (ED.on) e.preventDefault(); });
+      canvas.addEventListener('wheel', (e) => {
+        if (!ED.on || ED.play) return;
+        if (['dig', 'fillg', 'sponge', 'toxic'].indexOf(ED.tool) < 0) return;
+        e.preventDefault();
+        ED.size = edClamp(ED.size + (e.deltaY < 0 ? 2 : -2), 4, 80);
+        $('edSize').value = ED.size;
+        $('edSizeV').textContent = ED.size;
+      }, { passive: false });
 
-      document.getElementById('edSize').addEventListener('input', (e) => { ED.size = Number(e.target.value) || 26; });
-      document.getElementById('edColor').addEventListener('change', (e) => { ED.color = e.target.value; });
-      document.getElementById('edDir').addEventListener('change', (e) => { ED.dir = e.target.value; });
-      document.getElementById('edNest').addEventListener('change', (e) => { ED.nestOn = e.target.checked; });
+      // ---------- klavye ----------
+      document.addEventListener('keydown', (e) => {
+        if (!ED.on) return;
+        const tg = e.target;
+        if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'SELECT' || tg.tagName === 'TEXTAREA')) {
+          if (e.key === 'Escape' || e.key === 'Enter') tg.blur();
+          return;
+        }
+        const k = e.key.toLowerCase();
+        if ((e.ctrlKey || e.metaKey) && k === 'z') { e.preventDefault(); if (e.shiftKey) edRedo(); else edUndo(); return; }
+        if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); edRedo(); return; }
+        if ((e.ctrlKey || e.metaKey) && k === 'd') { e.preventDefault(); edDup(); return; }
+        if ((e.ctrlKey || e.metaKey) && k === 's') { e.preventDefault(); edSave(); return; }
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (k === ' ') { e.preventDefault(); edTogglePlay(); return; }
+        if (ED.play) return;
+        if (k === 'delete' || k === 'backspace') { e.preventDefault(); edDelSel(); return; }
+        if (k === 'escape') { ED.pipeIn = null; ED.drag = null; edSelect(null); if (ED.tool !== 'select') edSetTool('select'); return; }
+        if (k === 'r') { edRot90(); return; }
+        if (k === 'q') { edCycleDir(); return; }
+        if (k === '[' || k === ']') { ED.size = edClamp(ED.size + (k === ']' ? 2 : -2), 4, 80); $('edSize').value = ED.size; $('edSizeV').textContent = ED.size; return; }
+        if (k.indexOf('arrow') === 0 && ED.sel) {
+          e.preventDefault();
+          const s = e.shiftKey ? 10 : 1;
+          edNudge(k === 'arrowleft' ? -s : k === 'arrowright' ? s : 0, k === 'arrowup' ? -s : k === 'arrowdown' ? s : 0);
+          return;
+        }
+        if (ED_KEYS[k]) edSetTool(ED_KEYS[k]);
+      });
+
+      // ---------- panel olayları ----------
+      function edTogglePlay() {
+        ED.play = !ED.play;
+        ED.drag = null;
+        edRefresh();
+        edSyncUI();
+        edMsg(ED.play ? 'Deneme: kazıp oyna. Geri dönmek için ✎ Düzenle (Boşluk).' : ED_HINT[ED.tool], ED.play);
+      }
+      function edSave() {
+        const nm = (ED.doc.name || '').trim();
+        if (!nm) { edMsg('Önce "Bölüm" kutusuna bir ad yaz.'); return; }
+        ED.doc.ground = encodeGround(ED.g);
+        const copy = edClean(JSON.parse(JSON.stringify(ED.doc)));
+        const i = edSaved.findIndex((q) => q.name === copy.name);
+        if (i >= 0) edSaved[i] = copy; else edSaved.push(copy);
+        edStoreSaved();
+        ED.dirty = true;
+        edSyncUI();
+        edMsg('Kaydedildi: "' + copy.name + '". Çıkınca bölüm düğmelerinde görünür.');
+      }
+      $('edSize').addEventListener('input', (e) => { ED.size = Number(e.target.value) || 22; $('edSizeV').textContent = ED.size; });
+      $('edBrush').addEventListener('change', (e) => { ED.brush = e.target.value; });
+      $('edColor').addEventListener('change', (e) => { ED.color = e.target.value; });
+      $('edDir').addEventListener('change', (e) => { ED.dir = e.target.value; });
+      $('edNest').addEventListener('change', (e) => { ED.nestOn = e.target.checked; });
+      $('edSnap').addEventListener('change', (e) => { ED.snap = e.target.checked; });
+      $('edGrid').addEventListener('change', (e) => { ED.grid = e.target.checked; });
+      $('edBack').addEventListener('change', (e) => { ED.back = e.target.checked; });
+      $('edName').addEventListener('input', (e) => { ED.doc.name = e.target.value.slice(0, 24); });
+      $('edWater').addEventListener('change', (e) => { edPush(); ED.doc.water = edClamp(Number(e.target.value) || 300, 60, 900); edRefresh(); edSyncUI(); });
+      $('edTarget').addEventListener('change', (e) => { edPush(); ED.doc.target = edClamp(Number(e.target.value) || 70, 10, 400); edRefresh(); edSyncUI(); });
+      edPanel.addEventListener('change', (e) => { if (e.target && e.target.dataset && e.target.dataset.p) edApplyProp(e.target); });
 
       edPanel.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        if (b.dataset.t) {
-          ED.tool = b.dataset.t;
-          ED.pipeIn = null;
-          edSyncUI();
-          edMsg(ED_HINT[ED.tool], true);
-          return;
-        }
+        if (b.dataset.t) { edSetTool(b.dataset.t); return; }
         const a = b.dataset.a;
         const doc = ED.doc;
-        if (a === 'w-' || a === 'w+') { doc.water = Math.max(90, Math.min(900, doc.water + (a === 'w+' ? 30 : -30))); edRefresh(); }
-        else if (a === 't-' || a === 't+') { doc.target = Math.max(10, Math.min(400, doc.target + (a === 't+' ? 5 : -5))); edRefresh(); }
-        else if (a === 'undo') {
-          if (!ED.hist.length) { edMsg('Geri alınacak bir şey yok.'); return; }
-          doc.items = JSON.parse(ED.hist.pop());
-          edRefresh();
-        } else if (a === 'play') {
-          ED.play = !ED.play;
-          ED.drag = null;
-          edRefresh();
-          edMsg(ED.play ? 'Deneme: kazıp oyna. Geri dönmek için ✎ Düzenle.' : ED_HINT[ED.tool], ED.play);
-        } else if (a === 'clear') {
-          if (!confirm('Boş sayfa açılsın mı? Şu anki çizimin silinir.')) return;
+        if (a === 'undo') edUndo();
+        else if (a === 'redo') edRedo();
+        else if (a === 'rot90') edRot90();
+        else if (a === 'dup') edDup();
+        else if (a === 'delsel') edDelSel();
+        else if (a === 'play') edTogglePlay();
+        else if (a === 'save') edSave();
+        else if (a === 'clear') {
+          if (!confirm('Boş sayfa açılsın mı? Şu anki çizimin silinir (Geri al ile dönebilirsin).')) return;
           edPush();
           const nm = doc.name;
           ED.doc = edDefaultDoc();
           ED.doc.name = nm;
+          ED.doc.ground = String(GW * GH);
+          decodeGround(ED.doc.ground, ED.g);
+          edSelect(null);
           edRefresh();
+          edSyncUI();
         } else if (a === 'copy') {
-          const src = LEVELS[Number(document.getElementById('edSrc').value)];
+          const src = LEVELS[Number($('edSrc').value)];
           if (!src) { edMsg('Önce listeden bir bölüm seç.'); return; }
-          if (!confirm('Seçtiğin bölüm editöre alınsın mı? Şu anki çizimin gider.')) return;
+          if (!confirm('Seçtiğin bölüm editöre alınsın mı? Şu anki çizimin gider (Geri al ile dönebilirsin).')) return;
           edPush();
           ED.doc = edFromLevel(src);
+          edSelect(null);
+          edEnsureGround();
           edRefresh();
-          edMsg('Kopyalandı. Şimdi istediğini değiştir.');
-        } else if (a === 'save') {
-          const nm = prompt('Bölüm adı:', doc.name || 'Özel Bölüm');
-          if (!nm) return;
-          doc.name = nm.slice(0, 24);
-          const copy = edClean(JSON.parse(JSON.stringify(doc)));
-          const i = edSaved.findIndex((q) => q.name === copy.name);
-          if (i >= 0) edSaved[i] = copy; else edSaved.push(copy);
-          edStoreSaved();
-          ED.dirty = true;
           edSyncUI();
-          edMsg('Kaydedildi. Çıkınca bölüm düğmelerinde görünür.');
+          edMsg('Kopyalandı. Şimdi istediğini taşı, döndür, boyutlandır.');
         } else if (a === 'load' || a === 'del') {
-          const i = Number(document.getElementById('edSaved').value);
+          const i = Number($('edSaved').value);
           if (!(i >= 0) || !edSaved[i]) { edMsg('Önce listeden bir bölüm seç.'); return; }
           if (a === 'load') {
             edPush();
             ED.doc = edClean(JSON.parse(JSON.stringify(edSaved[i])));
+            edSelect(null);
+            edEnsureGround();
             edRefresh();
+            edSyncUI();
             edMsg('Bölüm açıldı.');
           } else {
             if (!confirm('"' + edSaved[i].name + '" silinsin mi?')) return;
@@ -4185,6 +5292,7 @@
             edMsg('Silindi.');
           }
         } else if (a === 'export') {
+          doc.ground = encodeGround(ED.g);
           const txt = JSON.stringify(doc);
           if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(txt).then(() => edMsg('Bölüm kodu panoya kopyalandı.')).catch(() => prompt('Bu kodu kopyala:', txt));
@@ -4199,7 +5307,10 @@
           if (!nd) { edMsg('Kod okunamadı.'); return; }
           edPush();
           ED.doc = nd;
+          edSelect(null);
+          edEnsureGround();
           edRefresh();
+          edSyncUI();
           edMsg('İçe aktarıldı.');
         } else if (a === 'exit') {
           edExit();
